@@ -31,7 +31,7 @@ def _new_nonce() -> bytes:
     return os.urandom(GCM_NONCE_BYTES)
 
 
-def _as_pixels(body: bytes, shape: tuple[int, int, int]) -> Image:
+def _as_pixels(body: bytes, shape: tuple[int, ...]) -> Image:
     return np.frombuffer(body, dtype=np.uint8).reshape(shape).copy()
 
 

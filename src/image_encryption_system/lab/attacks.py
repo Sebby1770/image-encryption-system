@@ -250,7 +250,8 @@ def structure_attack(cipher: LabCipher, target: Ciphertext, *, truth: Image) -> 
             continue
         orders, mask = solved
         predicted = domain.inverse(_apply(domain.forward(check), domain.regions, orders, mask))
-        if not np.array_equal(oracle(check).pixels, predicted):
+        observed = oracle(check).pixels
+        if observed is None or not np.array_equal(observed, predicted):
             continue
         recovered = domain.inverse(
             _undo(domain.forward(target.pixels), domain.regions, orders, mask)

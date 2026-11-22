@@ -47,15 +47,16 @@ def _layers(key: bytes) -> list[Layer]:
         cursor += size
         return values
 
-    layers = []
+    layers: list[Layer] = []
     for _ in range(LAYERS):
-        shuffle = np.argsort(take(WIDTH, "<u4"), kind="stable")
-        w1 = take(HIDDEN * HALF, "u1").reshape(HIDDEN, HALF)
+        shuffle: Ints = np.argsort(take(WIDTH, "<u4"), kind="stable").astype(np.int64)
+        w1: Ints = take(HIDDEN * HALF, "u1").reshape(HIDDEN, HALF)
         b1 = take(HIDDEN, "u1")
-        sigma = np.argsort(take(256, "<u4"), kind="stable")
-        w2 = take(HALF * HIDDEN, "u1").reshape(HALF, HIDDEN)
+        sigma: Ints = np.argsort(take(256, "<u4"), kind="stable").astype(np.int64)
+        w2: Ints = take(HALF * HIDDEN, "u1").reshape(HALF, HIDDEN)
         b2 = take(HALF, "u1")
-        layers.append((shuffle, np.argsort(shuffle), w1, b1, sigma, w2, b2))
+        unshuffle: Ints = np.argsort(shuffle).astype(np.int64)
+        layers.append((shuffle, unshuffle, w1, b1, sigma, w2, b2))
     return layers
 
 

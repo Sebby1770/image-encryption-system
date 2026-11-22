@@ -31,7 +31,7 @@ class LabDecryptError(Exception):
 @dataclass(frozen=True)
 class Ciphertext:
     payload: bytes
-    shape: tuple[int, int, int]
+    shape: tuple[int, ...]
     pixels: Image | None
     view: Image
 

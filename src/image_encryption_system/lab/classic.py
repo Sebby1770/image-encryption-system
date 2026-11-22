@@ -132,7 +132,7 @@ class HyperchaosCipher(LabCipher):
 
     def _encrypt(self, image: Image, size: int, nonce: bytes | None) -> Ciphertext:
         order, passes, sbox, _inverse = self._keys_for(size)
-        m = image.reshape(-1, 3)[order].reshape(size, 3 * size)
+        m: Image = image.reshape(-1, 3)[order].reshape(size, 3 * size)
         for index, (axis, direction) in enumerate(_PASSES):
             m = _diffuse(m, passes[2 * index], passes[2 * index + 1], sbox, axis, direction)
         return byte_ciphertext(m.reshape(image.shape))
@@ -140,7 +140,7 @@ class HyperchaosCipher(LabCipher):
     def _decrypt(self, ct: Ciphertext) -> Image:
         size = ct.shape[0]
         order, passes, _sbox, inverse = self._keys_for(size)
-        m = payload_pixels(ct).reshape(size, 3 * size)
+        m: Image = payload_pixels(ct).reshape(size, 3 * size)
         for index in reversed(range(len(_PASSES))):
             axis, direction = _PASSES[index]
             m = _undiffuse(m, passes[2 * index], passes[2 * index + 1], inverse, axis, direction)
