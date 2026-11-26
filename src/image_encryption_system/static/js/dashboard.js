@@ -13,11 +13,11 @@ function syncAlgorithmFields() {
     passphrase.required = false;
     passphrase.disabled = true;
     passphrase.value = "";
-    note.textContent = "RSA hybrid mode wraps the image data key with your account public key.";
+    note.textContent = "Locked to your account key. You open it with your account password, so there is no extra passphrase to remember.";
   } else {
     passphrase.required = true;
     passphrase.disabled = false;
-    note.textContent = "AES-GCM passphrase mode derives a key with Scrypt and wraps the image data key.";
+    note.textContent = "Locked with a passphrase you choose. Anyone you give the passphrase to can open it.";
   }
 }
 

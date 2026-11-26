@@ -3,37 +3,55 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title>{% block title %}Image Encryption System{% endblock %}</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     {% block styles %}{% endblock %}
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
   </head>
-  <body>
+  <body class="{% block body_class %}{% endblock %}">
+    {% include "_icons.html" %}
+    <a class="skip-link" href="#main">Skip to content</a>
     <header class="topbar">
-      <a class="brand" href="{{ url_for('index') }}">Image Encryption System</a>
+      <a class="brand" href="{{ url_for('index') }}">
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-brand"/></svg>
+        <span class="brand-name">Image Encryption System</span>
+      </a>
       {% if current_user %}
-        <nav class="nav-links" aria-label="Vault">
-          <a href="{{ url_for('dashboard') }}">Vault</a>
-          <a href="{{ url_for('audit') }}">Audit</a>
-          <a href="{{ url_for('lab_form') }}">Lab</a>
-          <a href="{{ url_for('password_form') }}">Account</a>
-          <a href="{{ url_for('download_backup') }}">Backup</a>
+        {% set here = request.endpoint %}
+        <nav class="nav" aria-label="Main">
+          <a href="{{ url_for('dashboard') }}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>Vault</a>
+          <a href="{{ url_for('audit') }}" {% if here == 'audit' %}aria-current="page"{% endif %}>Audit log</a>
+          <a href="{{ url_for('lab_form') }}" {% if here in ('lab_form', 'lab_run') %}aria-current="page"{% endif %}>Cipher Lab</a>
+          <a href="{{ url_for('password_form') }}" {% if here == 'password_form' %}aria-current="page"{% endif %}>Account</a>
         </nav>
-        <form method="post" action="{{ url_for('logout') }}">
-          {{ csrf_field }}
-          <span class="signed-in">{{ current_user.username }}</span>
-          <button type="submit" class="button button-ghost">Sign out</button>
-        </form>
+        <div class="session">
+          <a class="session-backup" href="{{ url_for('download_backup') }}" title="Download every encrypted image as a zip">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+            <span>Backup</span>
+          </a>
+          <form method="post" action="{{ url_for('logout') }}" class="signout">
+            {{ csrf_field }}
+            <span class="signed-in">
+              <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+              {{ current_user.username }}
+            </span>
+            <button type="submit" class="button button-ghost button-small">Sign out</button>
+          </form>
+        </div>
       {% endif %}
     </header>
 
-    <main class="shell">
+    <main class="shell" id="main">
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           <div class="flash-stack" role="status">
             {% for category, message in messages %}
-              <div class="flash flash-{{ category }}">{{ message }}</div>
+              <div class="flash flash-{{ category }}">
+                <svg class="icon" aria-hidden="true"><use href="#{{ 'i-check' if category == 'success' else 'i-alert' }}"/></svg>
+                <p>{{ message }}</p>
+              </div>
             {% endfor %}
           </div>
         {% endif %}

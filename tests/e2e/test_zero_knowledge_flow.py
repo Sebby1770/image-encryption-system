@@ -152,7 +152,7 @@ def test_end_to_end_flow_never_exposes_plaintext_or_secrets(
     assert "encrypted in your browser" in alice.inner_text(".flash-stack")
     card = alice.locator(".vault-list > .asset-list .asset-card").first
     assert "End-to-end" in card.inner_text()
-    assert "80x48" in card.inner_text()
+    assert "80 × 48" in card.inner_text()
 
     store = live_app.extensions["vault_store"]
     asset = store.list_assets(store.get_user_by_username("alice").id)[0]

@@ -203,11 +203,29 @@ def create_app(test_config: dict | None = None) -> Flask:
             "csrf_token": _ensure_csrf_token(),
             "csrf_field": _csrf_field(),
             "algorithms": [
-                (AES_GCM_PASSPHRASE, "AES-GCM passphrase"),
-                (RSA_HYBRID, "RSA hybrid"),
+                (AES_GCM_PASSPHRASE, "Passphrase"),
+                (RSA_HYBRID, "Account key"),
             ],
             "min_password_length": int(app.config.get("MIN_PASSWORD_LENGTH", 10)),
         }
+
+    # Globals rather than context: _seal.html's macro is imported without the
+    # request context, and only globals reach imported templates.
+    app.jinja_env.globals.update(seal_frame=_seal_frame, seal_cells=_seal_cells)
+
+    @app.template_filter("when")
+    def when_filter(stamp: str | None) -> str:
+        """``2026-11-05T08:34:44+00:00`` as ``5 Nov 2026, 08:34 UTC``."""
+        if not stamp:
+            return ""
+        try:
+            moment = datetime.fromisoformat(str(stamp))
+        except ValueError:
+            return str(stamp)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        moment = moment.astimezone(timezone.utc)
+        return f"{moment.day} {moment:%b %Y, %H:%M} UTC"
 
     @app.before_request
     def csrf_protect() -> ResponseReturnValue | None:
@@ -1414,6 +1432,51 @@ def _callers_envelope(
     if share is not None:
         metadata["key_wrap"] = share.key_wrap
     return asset, metadata
+
+
+# The seal: what the vault shows in place of a picture it cannot decrypt. A
+# 160x100 mat holds a "print" in the image's own proportions, filled with a
+# pattern derived from the image's id. The id is not secret (it names the
+# ciphertext file), so the seal reveals nothing about the picture, yet the
+# owner, every recipient, and every link visitor see the same seal.
+SEAL_CANVAS = (160.0, 100.0)
+SEAL_MARGIN = 10.0
+SEAL_CELL = 12.0
+SEAL_LEVELS = (0.06, 0.18, 0.34, 0.55, 0.82)
+
+
+def _seal_frame(width: int, height: int) -> dict[str, float | int]:
+    """Where the print sits on the mat, and how it is divided into cells."""
+    canvas_w, canvas_h = SEAL_CANVAS
+    avail_w, avail_h = canvas_w - 2 * SEAL_MARGIN, canvas_h - 2 * SEAL_MARGIN
+    ratio = width / height if width and height else canvas_w / canvas_h
+    ratio = max(0.4, min(2.6, ratio))  # panoramas and slivers stay recognisable
+    if ratio >= avail_w / avail_h:
+        print_w, print_h = avail_w, avail_w / ratio
+    else:
+        print_w, print_h = avail_h * ratio, avail_h
+    cols = max(3, round(print_w / SEAL_CELL))
+    rows = max(3, round(print_h / SEAL_CELL))
+    return {
+        "x": round((canvas_w - print_w) / 2, 2),
+        "y": round((canvas_h - print_h) / 2, 2),
+        "w": round(print_w, 2),
+        "h": round(print_h, 2),
+        "cols": cols,
+        "rows": rows,
+        "cw": round(print_w / cols, 3),
+        "ch": round(print_h / rows, 3),
+    }
+
+
+def _seal_cells(key: str, count: int) -> list[float]:
+    """``count`` ink densities, deterministic in ``key``."""
+    stream = b""
+    block = 0
+    while len(stream) < count:
+        stream += sha256(f"ies-seal/{key}/{block}".encode()).digest()
+        block += 1
+    return [SEAL_LEVELS[byte % len(SEAL_LEVELS)] for byte in stream[:count]]
 
 
 def _throttle(app: Flask, name: str, key: str) -> bool:

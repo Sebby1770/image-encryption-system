@@ -1,0 +1,18 @@
+{#- The seal: shown in place of a picture the vault cannot decrypt. A mat holds
+    a "print" in the image's own proportions, inked with a pattern derived from
+    the image's id (web._seal_frame, web._seal_cells). Everyone who can see the
+    image sees the same seal, so it doubles as a recognisable handle. -#}
+{% macro seal(key, width, height, e2e=True, label="") -%}
+{%- set f = seal_frame(width, height) -%}
+<svg class="seal {{ 'seal-e2e' if e2e else 'seal-server' }}" viewBox="0 0 160 100" focusable="false"
+  {%- if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>
+  <rect class="seal-mat" width="160" height="100"/>
+  <rect class="seal-paper" x="{{ f.x }}" y="{{ f.y }}" width="{{ f.w }}" height="{{ f.h }}"/>
+  <g class="seal-ink">
+    {%- for density in seal_cells(key, f.cols * f.rows) %}
+    <rect x="{{ (f.x + (loop.index0 % f.cols) * f.cw + 0.6) | round(2) }}" y="{{ (f.y + (loop.index0 // f.cols) * f.ch + 0.6) | round(2) }}" width="{{ (f.cw - 1.2) | round(2) }}" height="{{ (f.ch - 1.2) | round(2) }}" rx="0.8" fill-opacity="{{ density }}"/>
+    {%- endfor %}
+  </g>
+  <rect class="seal-edge" x="{{ f.x }}" y="{{ f.y }}" width="{{ f.w }}" height="{{ f.h }}"/>
+</svg>
+{%- endmacro %}

@@ -42,7 +42,7 @@ def test_alice_shares_to_bob_and_eve_cannot(tmp_path) -> None:
     logout(client)
     login(client, "bob")
     dashboard = client.get("/dashboard")
-    assert b"Shared with me" in dashboard.data
+    assert b"Shared with you" in dashboard.data
     assert b"secret.png" in dashboard.data
     assert b"From alice" in dashboard.data
 

@@ -59,7 +59,8 @@ if (panel && button) {
       save.href = url;
       save.download = metadata.context.filename || `image.${format.toLowerCase()}`;
       document.querySelector("#link-result").hidden = false;
-      status("Decrypted. Nothing was sent to the server but the request for ciphertext.");
+      button.hidden = true; // another click would only spend another download
+      status("Decrypted in this browser. The server sent ciphertext and never saw the key.");
     } catch (error) {
       const message =
         error instanceof ies.CryptoError && /did not unlock/.test(error.message)
