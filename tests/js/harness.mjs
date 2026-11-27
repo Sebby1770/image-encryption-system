@@ -16,6 +16,13 @@ import {
   unpackIES,
   unwrapDataKey,
 } from "../../src/image_encryption_system/static/js/ies-crypto.js";
+import {
+  capacity,
+  chacha20Stream,
+  cloakPixels,
+  sizeToFit,
+  uncloakPixels,
+} from "../../src/image_encryption_system/static/js/ies-cloak.js";
 import { prepareImage } from "../../src/image_encryption_system/static/js/ies-image.js";
 
 async function readStdin() {
@@ -72,6 +79,26 @@ const ops = {
   },
   async fingerprint({ pem }) {
     return publicKeyFingerprint(pem);
+  },
+  async cloak({ payload, pixels, width, height, channels, bits }) {
+    const out = await cloakPixels(
+      b64decode(payload),
+      { data: b64decode(pixels), width, height, channels },
+      { bits: bits ?? null },
+    );
+    return { pixels: b64encode(out.data), width: out.width, height: out.height, bits: out.bits };
+  },
+  async uncloak({ pixels, width, height, channels }) {
+    return { payload: b64encode(await uncloakPixels({ data: b64decode(pixels), width, height, channels })) };
+  },
+  capacity(requests) {
+    return requests.map(({ width, height, bits }) => capacity(width, height, bits));
+  },
+  size_to_fit(requests) {
+    return requests.map(({ width, height, length, bits }) => sizeToFit(width, height, length, bits));
+  },
+  chacha20(requests) {
+    return requests.map(({ key, nonce, length }) => b64encode(chacha20Stream(b64decode(key), b64decode(nonce), length)));
   },
 };
 

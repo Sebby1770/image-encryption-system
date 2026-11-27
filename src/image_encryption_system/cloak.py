@@ -68,6 +68,7 @@ _WHITENING_KEY = hashlib.sha256(b"IES-CLOAK-V1").digest()
 _GOLDEN = 0.6180339887
 _CHUNK = 1 << 20
 _NOT_CLOAKED = "This image does not carry a vault file, or it was recompressed or edited."
+NOT_CLOAKED_MESSAGE = _NOT_CLOAKED  # ies-cloak.js says the same thing
 _HEADER = struct.Struct(">4sBBHI32s")
 _IMAGE_ERRORS = (
     OSError,
