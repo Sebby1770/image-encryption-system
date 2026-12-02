@@ -211,7 +211,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     # Globals rather than context: _seal.html's macro is imported without the
     # request context, and only globals reach imported templates.
-    app.jinja_env.globals.update(seal_frame=_seal_frame, seal_cells=_seal_cells)
+    app.jinja_env.globals.update(seal_frame=_seal_frame)
 
     @app.template_filter("when")
     def when_filter(stamp: str | None) -> str:
@@ -1441,12 +1441,10 @@ def _callers_envelope(
 # owner, every recipient, and every link visitor see the same seal.
 SEAL_CANVAS = (160.0, 100.0)
 SEAL_MARGIN = 10.0
-SEAL_CELL = 12.0
-SEAL_LEVELS = (0.06, 0.18, 0.34, 0.55, 0.82)
 
 
-def _seal_frame(width: int, height: int) -> dict[str, float | int]:
-    """Where the print sits on the mat, and how it is divided into cells."""
+def _seal_frame(width: int, height: int) -> dict[str, float]:
+    """Where the print sits on the mat, in the picture's own proportions."""
     canvas_w, canvas_h = SEAL_CANVAS
     avail_w, avail_h = canvas_w - 2 * SEAL_MARGIN, canvas_h - 2 * SEAL_MARGIN
     ratio = width / height if width and height else canvas_w / canvas_h
@@ -1455,28 +1453,12 @@ def _seal_frame(width: int, height: int) -> dict[str, float | int]:
         print_w, print_h = avail_w, avail_w / ratio
     else:
         print_w, print_h = avail_h * ratio, avail_h
-    cols = max(3, round(print_w / SEAL_CELL))
-    rows = max(3, round(print_h / SEAL_CELL))
     return {
         "x": round((canvas_w - print_w) / 2, 2),
         "y": round((canvas_h - print_h) / 2, 2),
         "w": round(print_w, 2),
         "h": round(print_h, 2),
-        "cols": cols,
-        "rows": rows,
-        "cw": round(print_w / cols, 3),
-        "ch": round(print_h / rows, 3),
     }
-
-
-def _seal_cells(key: str, count: int) -> list[float]:
-    """``count`` ink densities, deterministic in ``key``."""
-    stream = b""
-    block = 0
-    while len(stream) < count:
-        stream += sha256(f"ies-seal/{key}/{block}".encode()).digest()
-        block += 1
-    return [SEAL_LEVELS[byte % len(SEAL_LEVELS)] for byte in stream[:count]]
 
 
 def _throttle(app: Flask, name: str, key: str) -> bool:

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     {% block styles %}{% endblock %}
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='js/seals.js') }}"></script>
   </head>
   <body class="{% block body_class %}{% endblock %}">
     {% include "_icons.html" %}

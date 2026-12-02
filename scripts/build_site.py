@@ -4,7 +4,7 @@ The site is web/ plus what it borrows from the vault, so the demo always runs
 the vault's own code:
 
 - js/vault/: the vault's browser crypto (ies-crypto.js, scrypt-worker.js,
-  ies-image.js) and cloak (ies-cloak.js), copied unchanged;
+  ies-image.js), cloak (ies-cloak.js) and seals (guilloche.js), copied unchanged;
 - assets/covers/: one generated landscape per palette to hide files in, and
   assets/sample.jpg, a picture to try the demo with;
 - lab/: a Cipher Lab report run with a fixed key and fixed GCM nonces, so the
@@ -36,7 +36,7 @@ from image_encryption_system.lab.report import render_standalone_html  # noqa: E
 
 WEB = ROOT / "web"
 STATIC_JS = ROOT / "src" / "image_encryption_system" / "static" / "js"
-SHARED_JS = ("ies-crypto.js", "scrypt-worker.js", "ies-image.js", "ies-cloak.js")
+SHARED_JS = ("ies-crypto.js", "scrypt-worker.js", "ies-image.js", "ies-cloak.js", "guilloche.js")
 COVER_SIZE = (960, 640)
 LAB_SEED = b"image-encryption-system: the published Cipher Lab report"
 LAB_SIZE = 256

@@ -180,6 +180,20 @@
                       </form>
                     {% endif %}
 
+                    {% set shared_with = recipients.get(asset.id, []) %}
+                    {% set live_links = links.get(asset.id, []) %}
+                    {% if shared_with or live_links %}
+                      <p class="tile-access">
+                        <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>
+                        {%- if shared_with %} Shared with {{ shared_with|map(attribute='username')|join(', ') }}{% endif %}
+                        {%- if shared_with and live_links %} and{% endif %}
+                        {%- if live_links %} {{ live_links|length }} link{{ 's' if live_links|length != 1 }}{% endif %}
+                      </p>
+                    {% endif %}
+
+                    <details class="tile-manage">
+                      <summary>Share, export and manage</summary>
+                      <div class="tile-manage-body">
                     <div class="tile-actions">
                       <button
                         class="button button-quiet {% if asset.end_to_end %}e2e-share-open{% else %}share-open{% endif %}"
@@ -331,6 +345,8 @@
                         </details>
                       {% endif %}
                     </div>
+                      </div>
+                    </details>
                   </div>
                 </article>
               {% endfor %}

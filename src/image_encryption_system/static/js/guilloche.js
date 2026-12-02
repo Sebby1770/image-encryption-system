@@ -2,6 +2,9 @@
 // drawn from bytes. Each band is one wavy closed curve, redrawn many times
 // with a small turn between copies; the overlaps make the woven pattern.
 // The same bytes always draw the same seal.
+//
+// Shared by the vault (seals.js inks each image's seal from its id) and the
+// public site (its hero seal); scripts/build_site.py copies it unchanged.
 
 const SVG = "http://www.w3.org/2000/svg";
 const TAU = Math.PI * 2;
@@ -44,11 +47,16 @@ function gcd(a, b) {
   return a;
 }
 
-function point(x, y, first) {
-  return `${first ? "M" : "L"}${(50 + 50 * x).toFixed(2)} ${(50 + 50 * y).toFixed(2)}`;
+// Where a rosette sits: centre (cx, cy) and radius r, in the SVG's units.
+const HERO = { cx: 50, cy: 50, r: 50 };
+
+function point(place, x, y, first) {
+  const px = place.cx + place.r * x;
+  const py = place.cy + place.r * y;
+  return `${first ? "M" : "L"}${px.toFixed(2)} ${py.toFixed(2)}`;
 }
 
-function ringPath(layer, copy, steps) {
+function ringPath(layer, copy, steps, place = HERO) {
   const turn = (TAU / layer.lobes) * (copy / layer.copies);
   let d = "";
   for (let i = 0; i <= steps; i += 1) {
@@ -57,12 +65,12 @@ function ringPath(layer, copy, steps) {
       layer.radius +
       layer.wave * Math.sin(layer.lobes * (t + turn) + layer.phase) +
       layer.wave * 0.35 * Math.sin(layer.drift * t);
-    d += point(r * Math.cos(t), r * Math.sin(t), i === 0);
+    d += point(place, r * Math.cos(t), r * Math.sin(t), i === 0);
   }
   return `${d}Z`;
 }
 
-function trochoidPath(layer, copy, steps) {
+function trochoidPath(layer, copy, steps, place = HERO) {
   const { R, r, pen, scale } = layer;
   const turns = r / gcd(R, r);
   const d0 = pen * r;
@@ -76,7 +84,7 @@ function trochoidPath(layer, copy, steps) {
     const y = (R - r) * Math.sin(t) - d0 * Math.sin(((R - r) / r) * t);
     const c = Math.cos(offset);
     const s = Math.sin(offset);
-    d += point(norm * (x * c - y * s), norm * (x * s + y * c), i === 0);
+    d += point(place, norm * (x * c - y * s), norm * (x * s + y * c), i === 0);
   }
   return d;
 }
@@ -121,4 +129,75 @@ export function drawRosette(host, seed, { engrave = false, detail = 1 } = {}) {
     svg.classList.add("drawing");
   }
   return svg;
+}
+
+// Banknote background: wavy lines run across a rectangle, in one ink.
+function wavePaths(seed, rect, count, steps) {
+  const next = numbers(Uint8Array.from(seed, (byte) => byte ^ 0x5a));
+  const cycles = 2 + Math.floor(next() * 3);
+  const amplitude = rect.h / (count * 0.9);
+  const phase = next() * TAU;
+  const out = [];
+  for (let line = 0; line < count; line += 1) {
+    const base = rect.y + ((line + 0.5) / count) * rect.h;
+    let d = "";
+    for (let i = 0; i <= steps; i += 1) {
+      const u = i / steps;
+      const x = rect.x + u * rect.w;
+      const y = base + amplitude * Math.sin(TAU * cycles * u + phase + line * 0.55);
+      d += `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`;
+    }
+    out.push(d);
+  }
+  return out;
+}
+
+let clipCount = 0;
+
+// Ink a vault seal: `svg` already holds the mat and a `.seal-paper` rect in the
+// picture's proportions (templates/_seal.html). Adds background waves across
+// the paper and a lighter rosette at its centre. Strokes do not scale with the
+// seal, so a thumbnail and a full-width seal share one line weight (CSS).
+export function inkSeal(svg, seed, { detail = 0.55 } = {}) {
+  const paper = svg.querySelector(".seal-paper");
+  if (!paper) return;
+  const rect = {
+    x: Number(paper.getAttribute("x")),
+    y: Number(paper.getAttribute("y")),
+    w: Number(paper.getAttribute("width")),
+    h: Number(paper.getAttribute("height")),
+  };
+  clipCount += 1;
+  const clipId = `seal-clip-${clipCount}`;
+  const defs = document.createElementNS(SVG, "defs");
+  const clip = document.createElementNS(SVG, "clipPath");
+  clip.id = clipId;
+  const clipRect = document.createElementNS(SVG, "rect");
+  for (const [key, value] of Object.entries({ x: rect.x, y: rect.y, width: rect.w, height: rect.h })) {
+    clipRect.setAttribute(key, String(value));
+  }
+  clip.append(clipRect);
+  defs.append(clip);
+  const group = document.createElementNS(SVG, "g");
+  group.setAttribute("class", "seal-guilloche");
+  group.setAttribute("clip-path", `url(#${clipId})`);
+  const add = (d, ink) => {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("class", `ink-${ink}`);
+    group.append(path);
+  };
+  const steps = Math.max(60, Math.round(240 * detail));
+  for (const d of wavePaths(seed, rect, Math.max(6, Math.round(rect.h / 6)), steps)) add(d, "wave");
+  const place = { cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2, r: Math.min(rect.w, rect.h) * 0.46 };
+  for (const layer of design(seed)) {
+    const copies = Math.max(1, Math.round(layer.copies * (layer.kind === "ring" ? 0.5 : 0.67)));
+    for (let copy = 0; copy < copies; copy += 1) {
+      const sparse = { ...layer, copies };
+      add(layer.kind === "ring" ? ringPath(sparse, copy, steps * 2, place) : trochoidPath(sparse, copy, steps, place), layer.ink);
+    }
+  }
+  svg.querySelector(".seal-guilloche")?.remove();
+  svg.querySelector("defs")?.remove();
+  paper.after(defs, group);
 }

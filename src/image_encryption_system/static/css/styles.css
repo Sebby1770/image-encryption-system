@@ -37,6 +37,9 @@
   --seal-paper: #f8faf6;
   --seal-e2e: #145a45;
   --seal-server: #5b6870;
+  --seal-violet: #4b4e8f;
+  --seal-server-soft: #8a959c;
+  --seal-wave: #b9cbbf;
   --field: #ffffff;
   --field-line: #b7c2ba;
   --field-disabled: #eceee9;
@@ -84,6 +87,9 @@
     --seal-paper: #111916;
     --seal-e2e: #5cc39d;
     --seal-server: #8c9aa1;
+    --seal-violet: #9c9fe2;
+    --seal-server-soft: #5f6c73;
+    --seal-wave: #26372f;
     --field: #101816;
     --field-line: #3a4944;
     --field-disabled: #1a2320;
@@ -623,8 +629,36 @@ input[type="radio"] {
   fill: var(--seal-paper);
 }
 
-.seal-ink rect {
-  fill: currentColor;
+/* Guilloche ink (static/js/seals.js). Strokes keep one weight at any size. */
+.seal-guilloche path {
+  fill: none;
+  stroke-width: 0.6px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.seal-guilloche .ink-wave {
+  stroke: var(--seal-wave);
+}
+
+.seal-guilloche .ink-green {
+  stroke: var(--seal-e2e);
+}
+
+.seal-guilloche .ink-violet {
+  stroke: var(--seal-violet);
+}
+
+.seal-guilloche .ink-brass {
+  stroke: var(--brass);
+}
+
+.seal-server .seal-guilloche .ink-green {
+  stroke: var(--seal-server);
+}
+
+.seal-server .seal-guilloche .ink-violet {
+  stroke: var(--seal-server-soft);
 }
 
 .seal-edge {
@@ -964,9 +998,73 @@ input[type="radio"] {
 }
 
 .unlock {
-  display: flex;
+  display: grid;
   gap: 8px;
   margin-top: 4px;
+}
+
+.unlock .button {
+  width: 100%;
+}
+
+.tile-access {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: var(--text-sm);
+  gap: 6px;
+  margin: 0;
+}
+
+.tile-access .icon {
+  color: var(--brass);
+  flex: none;
+  height: 1rem;
+  width: 1rem;
+}
+
+/* Everything but opening the image waits behind one disclosure per tile. */
+.tile-manage {
+  border-top: 1px solid var(--rule);
+  margin: 4px -18px -6px;
+}
+
+.tile-manage > summary {
+  align-items: center;
+  color: var(--accent-ink);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  gap: 8px;
+  list-style: none;
+  padding: 12px 18px;
+}
+
+.tile-manage > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tile-manage > summary::before {
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid currentColor;
+  border-top: 4px solid transparent;
+  content: "";
+  transition: transform 120ms ease;
+}
+
+.tile-manage[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.tile-manage-body {
+  display: grid;
+  gap: 12px;
+  padding: 0 18px 4px;
+}
+
+.tile-manage-body .tile-more {
+  margin-bottom: 0;
 }
 
 .unlock-field {
@@ -1344,24 +1442,12 @@ input[type="radio"] {
   }
 }
 
-.auth-seal .seal-ink rect {
-  animation: ink-in 520ms ease-out both;
+.auth-seal .seal-guilloche {
+  animation: ink-in 900ms ease-out both;
 }
 
-.auth-seal .seal-ink rect:nth-child(5n + 2) {
-  animation-delay: 90ms;
-}
-
-.auth-seal .seal-ink rect:nth-child(5n + 3) {
-  animation-delay: 180ms;
-}
-
-.auth-seal .seal-ink rect:nth-child(5n + 4) {
-  animation-delay: 270ms;
-}
-
-.auth-seal .seal-ink rect:nth-child(5n + 5) {
-  animation-delay: 360ms;
+.auth-seal .seal-guilloche path {
+  stroke-width: 0.75px;
 }
 
 /* --------------------------------------------------------------- account */

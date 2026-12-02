@@ -4,7 +4,7 @@
 import * as ies from "./vault/ies-crypto.js";
 import { CloakError, chooseBits, cloakPixels, psnr, sizeToFit, uncloakPixels } from "./vault/ies-cloak.js";
 import { ImageError, prepareImage, sniffFormat } from "./vault/ies-image.js";
-import { drawRosette } from "./guilloche.js";
+import { drawRosette } from "./vault/guilloche.js";
 import {
   arnoldEncrypt,
   arnoldKey,
