@@ -188,7 +188,7 @@ def test_cloaks_run_one_at_a_time(tmp_path, monkeypatch) -> None:
     assert peak[0] == 1
 
 
-def test_the_cloak_page_states_the_size_without_reading_the_ciphertext(tmp_path, monkeypatch) -> None:
+def test_the_cloak_page_states_the_size_without_reading_the_file(tmp_path, monkeypatch) -> None:
     # The page is a GET with no throttle: it must not load a whole vault file
     # into memory just to print how big it is.
     from image_encryption_system.crypto import pack_ies

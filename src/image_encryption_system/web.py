@@ -211,7 +211,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     # Globals rather than context: _seal.html's macro is imported without the
     # request context, and only globals reach imported templates.
-    app.jinja_env.globals.update(seal_frame=_seal_frame)
+    app.jinja_env.globals.update(seal_frame=_seal_frame, seal_seed=_seal_seed)
 
     @app.template_filter("when")
     def when_filter(stamp: str | None) -> str:
@@ -1441,6 +1441,11 @@ def _callers_envelope(
 # owner, every recipient, and every link visitor see the same seal.
 SEAL_CANVAS = (160.0, 100.0)
 SEAL_MARGIN = 10.0
+
+
+def _seal_seed(key: str) -> str:
+    """The seal's seed: a digest of the image's id, so pages never print blob names."""
+    return sha256(f"ies-seal/{key}".encode()).hexdigest()
 
 
 def _seal_frame(width: int, height: int) -> dict[str, float]:

@@ -4,7 +4,7 @@
     see the image sees the same seal, so it doubles as a recognisable handle. -#}
 {% macro seal(key, width, height, e2e=True, label="") -%}
 {%- set f = seal_frame(width, height) -%}
-<svg class="seal {{ 'seal-e2e' if e2e else 'seal-server' }}" viewBox="0 0 160 100" focusable="false" data-seal="{{ key }}"
+<svg class="seal {{ 'seal-e2e' if e2e else 'seal-server' }}" viewBox="0 0 160 100" focusable="false" data-seal="{{ seal_seed(key) }}"
   {%- if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>
   <rect class="seal-mat" width="160" height="100"/>
   <rect class="seal-paper" x="{{ f.x }}" y="{{ f.y }}" width="{{ f.w }}" height="{{ f.h }}"/>

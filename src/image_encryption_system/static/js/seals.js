@@ -4,15 +4,17 @@
 // owner, every recipient and every link visitor see the same one.
 import { inkSeal } from "./guilloche.js";
 
-async function seedFor(key) {
-  const bytes = new TextEncoder().encode(`ies-seal/${key}`);
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+// The server sends SHA-256("ies-seal/" + id) as hex (web._seal_seed).
+function seedFor(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return bytes;
 }
 
-async function ink(svg) {
+function ink(svg) {
   if (svg.dataset.inked) return;
   svg.dataset.inked = "1";
-  inkSeal(svg, await seedFor(svg.dataset.seal), { detail: svg.closest(".auth-seal") ? 1 : 0.55 });
+  inkSeal(svg, seedFor(svg.dataset.seal), { detail: svg.closest(".auth-seal") ? 1 : 0.55 });
 }
 
 const seals = document.querySelectorAll("svg.seal[data-seal]");

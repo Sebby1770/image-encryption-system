@@ -53,3 +53,18 @@ def test_every_token_has_a_dark_value() -> None:
     dark_tokens = set(TOKEN.findall(dark))
     assert dark_tokens <= light_tokens, "dark mode sets a token light mode never defines"
     assert light_tokens - dark_tokens == SAME_IN_BOTH
+
+
+def test_seals_never_print_the_stored_file_name(tmp_path) -> None:
+    # A seal is drawn from the image's id; the page gets a digest of it, so
+    # internal blob names never appear in the HTML (link pages are public).
+    from helpers import encrypt_png, make_app, register
+
+    app = make_app(tmp_path)
+    client = app.test_client()
+    register(client, "alice")
+    encrypt_png(client)
+    asset = app.extensions["vault_store"].list_assets(1)[0]
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert 'data-seal="' in page
+    assert asset.stored_filename.removesuffix(".enc") not in page
