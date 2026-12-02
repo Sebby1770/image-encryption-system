@@ -229,7 +229,7 @@ commitment = HKDF-SHA256(data_key, "IES-V4",
               <span id="commitment-live" hidden>Your file from step two commits to <code class="bytes" id="commitment-bytes"></code>.</span>
             </p>
           </div>
-          <div class="forgery">
+          <div class="forgery" aria-describedby="forgery-note">
             <figure class="frame">
               <div class="frame-mat"><img id="forged-1" alt="The forged ciphertext decrypted with the first key" width="256" height="256"></div>
               <figcaption><strong>Opened with key A</strong><span class="frame-note">Authentication passes</span></figcaption>
@@ -238,6 +238,7 @@ commitment = HKDF-SHA256(data_key, "IES-V4",
               <div class="frame-mat"><img id="forged-2" alt="The same ciphertext decrypted with the second key" width="256" height="256"></div>
               <figcaption><strong>Same ciphertext, key B</strong><span class="frame-note">Authentication passes</span></figcaption>
             </figure>
+            <p class="forgery-note" id="forgery-note">Under key A the top half is a landscape, under key B the bottom half is a gradient; each half is noise under the other key. One block is solved so the two keys produce the same authentication tag.</p>
           </div>
         </div>
       </section>
@@ -289,13 +290,20 @@ python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e .
 python run.py
 
-ies decrypt photo.ies --passphrase "…"
+ies decrypt photo.ies --passphrase "…" --out photo.jpg
 ies uncloak cover.png --out photo.ies</code></pre>
             <p class="step-note">
               Read the <a href="https://github.com/Sebby1770/image-encryption-system/blob/main/docs/SECURITY_MODEL.md">security model</a>
               and the <a href="https://github.com/Sebby1770/image-encryption-system/blob/main/docs/CIPHER_LAB.md">Cipher Lab notes</a>.
             </p>
           </div>
+          <figure class="vault-shot">
+            <picture>
+              <source srcset="assets/vault/vault-dark.webp" media="(prefers-color-scheme: dark)">
+              <img src="assets/vault/vault-light.webp" width="1920" height="1230" loading="lazy" alt="The vault's image list: each image is shown as a guilloche seal drawn from its id, with its name, how it is locked, and one decrypt button">
+            </picture>
+            <figcaption>The vault never shows a picture it cannot decrypt. Each image appears as a seal drawn from its id, the same for its owner and everyone it is shared with.</figcaption>
+          </figure>
         </div>
       </section>
     </main>

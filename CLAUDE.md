@@ -25,13 +25,16 @@ src/image_encryption_system/
   templates/     # Jinja views (layout, auth, dashboard, account, audit, link)
   static/css/    # styles
   static/js/     # ies-crypto.js (browser twin of crypto.py), ies-image.js (metadata
-                 # stripping), scrypt-worker.js, vault-e2e.js / link-e2e.js (pages)
+                 # stripping), scrypt-worker.js, vault-e2e.js / link-e2e.js (pages),
+                 # ies-cloak.js (browser twin of cloak.py), guilloche.js + seals.js
 tests/           # pytest; tests/helpers.py has make_app/register/login/encrypt_png
 tests/js/        # node --test suite + harness.mjs, which test_browser_crypto.py drives
 docs/SECURITY_MODEL.md  # threat model — keep it in sync with the code
 docs/CIPHER_LAB.md      # every lab cipher, metric and attack, with references
 docs/superpowers/       # the design spec and implementation plan for v4, cloak and lab
-web/             # static GitHub Pages marketing site, unrelated to the Flask app
+web/             # the public demo site; scripts/build_site.py adds the vault's browser
+                 # modules, covers and a seeded lab report into _site/ (Pages, main only)
+scripts/         # build_site.py, seed_demo.py (a populated scratch vault), session-start.sh
 ```
 
 ## Running things
@@ -202,7 +205,11 @@ Add a new `version` instead and keep a test that decrypts the old one.
   `styles` block; it uses the `styles.css` tokens and defines none
   (`tests/test_styles.py` checks every stylesheet).
 - Cloak layout is a byte format like the envelope: never change the slot order,
-  header, whitening key or margins without a new cloak version.
+  header, whitening key or margins without a new cloak version. `ies-cloak.js`
+  must stay pixel-identical to `cloak.py` (`tests/test_browser_cloak.py`).
+- The public site runs the vault's own modules: change them in `static/js/`,
+  never copies in `web/`. Its CSP allows only its own origin
+  (`tests/test_site.py`), and `pages.yml` must keep publishing from `main` only.
 - Lab ciphers cache key material per instance (`LabCipher._memo`), never
   globally by key: every web run uses a fresh key. Most lab statistics are 5%
   tests, so tests that expect a randomised cipher to pass fix its nonces

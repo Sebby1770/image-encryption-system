@@ -124,8 +124,12 @@ async function readFile(file) {
 
 // Decode to raw RGBA without colour management, so pixels are exactly what
 // the file holds (the cloak depends on it).
-async function decodePixels(blob, width, height) {
+async function decodePixels(blob, width, height, { maxPixels = Infinity } = {}) {
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  if (bitmap.width * bitmap.height > maxPixels) {
+    bitmap.close();
+    throw new CloakError(`Use a cover picture of at most ${(maxPixels / 1e6).toFixed(0)} megapixels.`);
+  }
   const w = width ?? bitmap.width;
   const h = height ?? bitmap.height;
   const canvas = document.createElement("canvas");
@@ -348,7 +352,7 @@ async function hide() {
   status("Hiding the file in the cover's wavelet detail bits…");
   try {
     const { blob, name } = await chosenCover();
-    let cover = await decodePixels(blob);
+    let cover = await decodePixels(blob, undefined, undefined, { maxPixels: MAX_COVER_PIXELS });
     const length = state.ies.length;
     let enlarged = false;
     if (chooseBits(cover.width, cover.height, length) === null) {
