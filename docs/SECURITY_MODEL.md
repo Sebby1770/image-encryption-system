@@ -473,6 +473,25 @@ already download, and it works for end-to-end images.
   clean error and never a wrong file (`tests/test_cloak.py`). What comes out
   is an ordinary `.ies` file and is validated like one.
 
+## Public demo site
+
+`web/`, published to GitHub Pages from `main` only, runs the vault's browser
+modules (`ies-crypto.js`, `ies-cloak.js`, `ies-image.js`, copied unchanged by
+`scripts/build_site.py`) entirely in the visitor's tab. Its Content Security
+Policy is `default-src 'none'` with scripts, workers, styles and fetches allowed
+from its own origin only (images also from `blob:` and `data:`), and
+`form-action 'none'`; GitHub Pages serves static files, so there is nowhere for
+a photo or passphrase to go. `tests/test_site.py` checks the policy and that no
+script names another origin. Files it makes are ordinary version 4 envelopes
+(`context.source == "browser"`, no owner) and ordinary version 1 cloaks; it
+opens passphrase-wrapped files only, and refuses account-key wraps. Before it
+offers a cloaked PNG it decodes the PNG again and checks the file reads back,
+because a browser that colour-managed or premultiplied the pixels would
+otherwise hand over a picture that cannot be opened.
+
+The "Break a cipher" section's logistic-map XOR and Arnold cat map
+(`web/js/weak-ciphers.js`) are teaching code and are labelled as such.
+
 ## Cipher Lab
 
 `/lab` and `ies lab` run deliberately weak image ciphers for comparison. They

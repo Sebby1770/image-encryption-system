@@ -51,7 +51,7 @@ def test_password_change_invalidates_old_session_and_jwt(tmp_path) -> None:
     )
     assert payload["ver"] == 1
     assert alice.get("/api/images", headers={"Authorization": f"Bearer {token}"}).status_code == 200
-    assert b"Encrypted image vault" in other.get("/dashboard").data
+    assert b'id="vault"' in other.get("/dashboard").data
 
     changed = alice.post(
         "/account/password",
@@ -67,7 +67,7 @@ def test_password_change_invalidates_old_session_and_jwt(tmp_path) -> None:
     )
     assert changed.status_code == 200
     assert b"Password updated" in changed.data
-    assert b"Encrypted image vault" in changed.data
+    assert b'id="vault"' in changed.data
 
     store = app.extensions["vault_store"]
     user = store.get_user_by_username("alice")
@@ -80,7 +80,7 @@ def test_password_change_invalidates_old_session_and_jwt(tmp_path) -> None:
 
     other_dash = other.get("/dashboard", follow_redirects=True)
     assert b"Sign in to continue" in other_dash.data
-    assert b"Encrypted image vault" not in other_dash.data
+    assert b'id="vault"' not in other_dash.data
 
     fresh = alice.post("/api/token", json={"username": "alice", "password": NEW_PASSWORD})
     assert fresh.status_code == 200

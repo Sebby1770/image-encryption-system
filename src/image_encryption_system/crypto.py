@@ -626,10 +626,19 @@ def wrap_data_key_passphrase(data_key: bytes, passphrase: str) -> dict[str, str 
     return _wrap_key_with_passphrase(data_key, passphrase)
 
 
+def _ies_metadata(metadata: dict[str, Any]) -> bytes:
+    return json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
 def pack_ies(ciphertext: bytes, metadata: dict[str, Any]) -> bytes:
     """Pack ciphertext and wrap metadata into a portable .ies vault file."""
-    raw_meta = json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    raw_meta = _ies_metadata(metadata)
     return IES_MAGIC + struct.pack(">I", len(raw_meta)) + raw_meta + ciphertext
+
+
+def ies_file_size(ciphertext_length: int, metadata: dict[str, Any]) -> int:
+    """The size of ``pack_ies`` for a ciphertext of this length, without the bytes."""
+    return len(IES_MAGIC) + 4 + len(_ies_metadata(metadata)) + ciphertext_length
 
 
 def unpack_ies(blob: bytes) -> tuple[bytes, dict[str, Any]]:

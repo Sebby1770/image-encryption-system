@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### A public demo site, the cloak in the browser, and a calmer vault
+- **The public site is a working demo.** Encrypt a photo to a real version 4
+  `.ies` file in the page, hide it in a PNG, and open either again; files made
+  there open with `ies decrypt` / `ies uncloak`, and vault exports open there.
+  "Break a cipher" recovers a photo from logistic-map XOR and the Arnold cat map
+  with one chosen picture and shows AES-GCM holding; the key-commitment section
+  shows the lab's two-key forgery; the scorecard comes from a seeded lab report.
+  The page's CSP only allows its own origin. Built by `scripts/build_site.py`.
+- **Pages publishes from `main` only.** It used to deploy `web/` on a push to
+  any branch, so an unmerged branch could publish over the live site.
+- **`ies-cloak.js`**: the cloak in the browser, bit-for-bit with `cloak.py`
+  (same pixels for the same cover, payload and bits; tested both ways).
+- **Guilloche seals.** The vault's security-printing redesign (an earlier
+  uncommitted session's work, adopted here) now inks every image's seal with
+  banknote line work drawn from its id, in the browser, with dark twins for
+  every ink.
+- **Calmer image tiles**: seal, name, lock and one decrypt action; sharing,
+  links, exports and re-keying wait behind "Share, export and manage".
+- **Fixes**: `uncloak` extracts in chunks in uint8 (it peaked at 704 MiB on a
+  full-size file; now under 300 MiB, tested); the cloak page no longer reads a
+  whole ciphertext to print its size; clearer local-entropy and 5%-test wording.
+- `scripts/seed_demo.py` fills a scratch vault through the real routes.
+
 ### Key-committing envelopes, cloaked exports, and the Cipher Lab
 - **Envelope version 4: AES-GCM that commits to its key.** AES-GCM alone lets
   one ciphertext authenticate under two keys (the "invisible salamander"

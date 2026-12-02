@@ -40,7 +40,7 @@ def test_lab_runs_from_the_browser(live_server, browser) -> None:
     problems: list[str] = []
     page = _user(browser, live_server, "alice", problems)
 
-    page.click(".nav-links >> text=Lab")
+    page.click("nav.nav >> text=Cipher Lab")
     page.wait_for_url("**/lab")
     page.select_option("select[name=sample]", "test-card")
     with page.expect_navigation(timeout=60_000):
@@ -73,6 +73,7 @@ def test_cloak_download_from_the_browser(live_server, live_app, browser, tmp_pat
     assert asset.end_to_end and asset.metadata["version"] == 4
 
     card = page.locator(".vault-list > .asset-list .asset-card").first
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("a", has_text="Cloak").click()
     page.wait_for_url("**/cloak")
     page.fill("input[name=seed]", "e2e")

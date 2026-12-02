@@ -28,7 +28,7 @@ from flask.typing import ResponseReturnValue
 from . import web
 from .cloak import BITS, CloakError, cloak, load_cover
 from .covers import PALETTES
-from .crypto import pack_ies
+from .crypto import ies_file_size, pack_ies
 from .lab import LAB_SIZES, SAMPLES, prepare, run_lab, sample
 from .lab.ciphers import CIPHER_INFO, CIPHER_NAMES
 from .storage import VaultStore
@@ -80,7 +80,7 @@ def register(app: Flask, store: VaultStore) -> None:
         asset, refusal = owned_or_redirect(asset_id)
         if asset is None:
             return refusal
-        payload_bytes = len(pack_ies(store.read_ciphertext(asset), asset.metadata))
+        payload_bytes = ies_file_size(store.ciphertext_size(asset), asset.metadata)
         return render_template(
             "cloak.html",
             asset=asset,

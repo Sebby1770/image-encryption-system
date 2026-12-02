@@ -71,6 +71,7 @@ def test_share_then_revoke_locks_the_recipient_out(live_server, browser, tmp_pat
     preview.close()
 
     # ...and shares it with Bob through the share dialog.
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("button.share-open").click()
     alice.fill("#share-form input[name=username]", "bob")
     alice.fill("#share-passphrase-field input", IMAGE_PASS)
@@ -88,6 +89,7 @@ def test_share_then_revoke_locks_the_recipient_out(live_server, browser, tmp_pat
     shared_view.close()
 
     # Alice revokes. Bob still has the old page open and tries again.
+    alice.locator("details.tile-manage").first.evaluate("d => d.open = true")
     alice.locator(".recipient-row", has_text="bob").locator("button", has_text="Revoke").click()
     assert "Share revoked" in alice.inner_text(".flash-stack")
 
