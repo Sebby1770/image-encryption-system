@@ -204,6 +204,6 @@ Add a new `version` instead and keep a test that decrypts the old one.
 - Cloak layout is a byte format like the envelope: never change the slot order,
   header, whitening key or margins without a new cloak version.
 - Lab ciphers cache key material per instance (`LabCipher._memo`), never
-  globally by key: every web run uses a fresh key. Each lab statistic is a 5%
-  test, so tests that expect a randomised cipher to pass fix its nonces
-  (`lab.aes._new_nonce`).
+  globally by key: every web run uses a fresh key. Most lab statistics are 5%
+  tests, so tests that expect a randomised cipher to pass fix its nonces
+  (`lab.aes._new_nonce`); entropy and correlation use fixed bounds.

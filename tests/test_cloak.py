@@ -271,7 +271,14 @@ def test_cloaking_a_full_size_vault_file_stays_within_a_memory_budget() -> None:
     assert DEFAULT_MAX_PIXELS <= 12_000_000
     assert report.width * report.height <= DEFAULT_MAX_PIXELS
     assert peak < 300 * 1024 * 1024, f"peak {peak / 2**20:.0f} MiB"
-    assert uncloak(png) == payload
+
+    tracemalloc.start()
+    try:
+        assert uncloak(png) == payload
+        _current, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 300 * 1024 * 1024, f"uncloak peak {peak / 2**20:.0f} MiB"
 
 
 def test_auto_bits_falls_back_to_three_bits_to_stay_under_the_ceiling() -> None:

@@ -186,3 +186,21 @@ def test_cloaks_run_one_at_a_time(tmp_path, monkeypatch) -> None:
         thread.join()
     assert sorted(results) == [200, 200]
     assert peak[0] == 1
+
+
+def test_the_cloak_page_states_the_size_without_reading_the_ciphertext(tmp_path, monkeypatch) -> None:
+    # The page is a GET with no throttle: it must not load a whole vault file
+    # into memory just to print how big it is.
+    from image_encryption_system.crypto import pack_ies
+
+    app, alice, asset = _vault(tmp_path)
+    store = app.extensions["vault_store"]
+    expected = len(pack_ies(store.read_ciphertext(asset), asset.metadata))
+
+    def refuse(_asset):
+        raise AssertionError("the cloak page read the whole ciphertext")
+
+    monkeypatch.setattr(store, "read_ciphertext", refuse)
+    page = alice.get(f"/images/{asset.id}/cloak")
+    assert page.status_code == 200
+    assert f"{expected:,} bytes" in page.get_data(as_text=True)

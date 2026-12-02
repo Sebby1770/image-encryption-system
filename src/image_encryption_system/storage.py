@@ -585,6 +585,9 @@ class VaultStore:
     def read_ciphertext(self, asset: EncryptedAsset) -> bytes:
         return (self.vault_dir / asset.stored_filename).read_bytes()
 
+    def ciphertext_size(self, asset: EncryptedAsset) -> int:
+        return (self.vault_dir / asset.stored_filename).stat().st_size
+
     def update_asset_details(
         self,
         asset_id: int,
