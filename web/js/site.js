@@ -2,7 +2,15 @@
 // and the lab scorecard. Cryptography comes from the vault's own modules in
 // js/vault/ (copied unchanged by scripts/build_site.py).
 import * as ies from "./vault/ies-crypto.js";
-import { CloakError, chooseBits, cloakPixels, psnr, sizeToFit, uncloakPixels } from "./vault/ies-cloak.js";
+import {
+  CloakError,
+  chooseBits,
+  cloakPixels,
+  detailLowBits,
+  psnr,
+  sizeToFit,
+  uncloakPixels,
+} from "./vault/ies-cloak.js";
 import { ImageError, prepareImage, sniffFormat } from "./vault/ies-image.js";
 import { drawRosette } from "./vault/guilloche.js";
 import {
@@ -26,6 +34,7 @@ const state = {
   photo: null, // { bytes, format, mime, width, height, name, removed }
   ies: null, // Uint8Array of the .ies file made in step 2
   commitment: null,
+  dataKey: null, // kept in memory only, for the tamper buttons
   cloaked: null, // Blob of the PNG made in step 3
   openFile: null, // a file the visitor dropped into step 4
   covers: [],
@@ -283,7 +292,9 @@ async function lock() {
     });
     const file = ies.packIES(sealed.ciphertext, sealed.metadata);
     state.ies = file;
+    state.dataKey = sealed.dataKey;
     state.cloaked = null;
+    renderAnatomy(file, sealed.metadata);
     state.commitment = ies.b64decode(sealed.metadata.key_commitment);
     const nonce = ies.b64decode(sealed.metadata.image_nonce);
     facts("#lock-facts", [
@@ -380,6 +391,7 @@ async function hide() {
     state.cloaked = png;
     const cropped = cropTo(cover, stego.width, stego.height);
     const quality = psnr(cropped, stego);
+    renderTrace(cropped, stego);
     const used = Math.round((length / Math.floor((((9 * (stego.width / 2) * (stego.height / 2)) - 352) * stego.bits) / 8)) * 100);
     facts("#hide-facts", [
       ["Cover", `${name}, ${stego.width} × ${stego.height}${enlarged ? " (enlarged to fit)" : ""}`],
@@ -461,6 +473,189 @@ async function openFile() {
   } finally {
     button.disabled = false;
   }
+}
+
+// ---------------------------------------------------------------- inside the file
+
+const FIELD_NOTES = {
+  version: "The format version. Version 4 adds the key commitment.",
+  algorithm: "How the data key is locked. AES-GCM here means a passphrase: Scrypt, then AES-GCM.",
+  image_nonce: "Twelve random bytes, used once with this image's key.",
+  "key_wrap.type": "Scrypt turns the passphrase into a key, which seals the 32-byte data key.",
+  "key_wrap.salt": "Sixteen random bytes, so the same passphrase never gives the same key twice.",
+  "key_wrap.nonce": "The nonce used to seal the data key.",
+  "key_wrap.wrapped_key": "The data key, sealed: 32 bytes and a 16-byte tag.",
+  "key_wrap.n": "Scrypt's cost. With r = 8, every guess at the passphrase needs 64 MiB of memory.",
+  "key_wrap.r": "Scrypt's block size.",
+  "key_wrap.p": "Scrypt's parallelism.",
+  context: "Facts about the image, authenticated with the ciphertext: change one and decryption fails.",
+  key_commitment: "Derived from the data key, the nonce and the context, and checked before AES-GCM runs.",
+  ciphertext_sha256: "Checked before decrypting, so a damaged file fails early and clearly.",
+};
+
+function fieldValue(value) {
+  if (typeof value === "string" && /^[0-9a-f]{64}$/.test(value)) return `${value.slice(0, 32)}… (SHA-256, hex)`;
+  if (typeof value === "string") {
+    let bytes = null;
+    try {
+      if (value.length >= 16 && /^[A-Za-z0-9+/]+=*$/.test(value)) bytes = ies.b64decode(value).length;
+    } catch {
+      bytes = null;
+    }
+    const shown = value.length > 44 ? `${value.slice(0, 44)}…` : value;
+    return bytes ? `${shown} (${bytes} bytes)` : shown;
+  }
+  return typeof value === "object" ? ies.canonicalJSON(value) : String(value);
+}
+
+function renderAnatomy(file, metadata) {
+  const metaLength = new DataView(file.buffer, file.byteOffset + 4, 4).getUint32(0, false);
+  const parts = [
+    ["magic", "Magic", 0, 4, "“IES1”"],
+    ["length", "Length", 4, 8, `${metaLength} bytes of JSON`],
+    ["meta", "Metadata", 8, 8 + metaLength, size(metaLength)],
+    ["cipher", "Ciphertext", 8 + metaLength, file.length - 16, size(file.length - 24 - metaLength)],
+    ["tag", "GCM tag", file.length - 16, file.length, "16 bytes"],
+  ];
+  const bar = $("#filebar");
+  bar.replaceChildren();
+  for (const [kind, label, , , note] of parts) {
+    const part = document.createElement("div");
+    part.className = `filebar-part part-${kind}`;
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+    const small = document.createElement("span");
+    small.textContent = note;
+    part.append(strong, small);
+    bar.append(part);
+  }
+  bar.setAttribute("aria-label", parts.map(([, label, , , note]) => `${label}: ${note}`).join("; "));
+
+  const kindAt = (offset) => parts.find(([, , start, end]) => offset >= start && offset < end)[0];
+  const dump = $("#hexdump");
+  dump.replaceChildren();
+  const row = (start) => {
+    const line = document.createDocumentFragment();
+    const offset = document.createElement("span");
+    offset.className = "offset";
+    offset.textContent = `${start.toString(16).padStart(8, "0")}  `;
+    line.append(offset);
+    let text = "";
+    for (let i = start; i < Math.min(start + 16, file.length); i += 1) {
+      const span = document.createElement("span");
+      span.className = `part-${kindAt(i)}`;
+      span.textContent = `${file[i].toString(16).padStart(2, "0")} `;
+      line.append(span);
+      text += file[i] >= 32 && file[i] < 127 ? String.fromCharCode(file[i]) : ".";
+    }
+    line.append(document.createTextNode(` ${text}\n`));
+    return line;
+  };
+  for (let start = 0; start < Math.min(96, file.length); start += 16) dump.append(row(start));
+  const tailStart = Math.max(96, file.length - 32 - (file.length % 16));
+  if (tailStart > 96) {
+    const gap = document.createElement("span");
+    gap.className = "gap";
+    gap.textContent = `          … ${(tailStart - 96).toLocaleString("en")} more bytes …\n`;
+    dump.append(gap);
+  }
+  for (let start = tailStart; start < file.length; start += 16) dump.append(row(start));
+
+  const list = $("#fields");
+  list.replaceChildren();
+  const add = (key, value) => {
+    const item = document.createElement("div");
+    const dt = document.createElement("dt");
+    const code = document.createElement("code");
+    code.textContent = key;
+    dt.append(code);
+    const dd = document.createElement("dd");
+    const shown = document.createElement("span");
+    shown.className = "value";
+    shown.textContent = fieldValue(value);
+    dd.append(shown, document.createTextNode(FIELD_NOTES[key] || ""));
+    item.append(dt, dd);
+    list.append(item);
+  };
+  for (const key of ["version", "algorithm", "image_nonce"]) add(key, metadata[key]);
+  for (const [key, value] of Object.entries(metadata.key_wrap)) add(`key_wrap.${key}`, value);
+  add("context", metadata.context);
+  add("key_commitment", metadata.key_commitment);
+  add("ciphertext_sha256", metadata.ciphertext_sha256);
+  $("#anatomy-empty").hidden = true;
+  $("#anatomy").hidden = false;
+  $("#tamper-result").hidden = true;
+}
+
+const TAMPER_NOTES = {
+  bit: "The ciphertext's SHA-256 no longer matches, so it is refused before decrypting; without that check, AES-GCM's tag would refuse it.",
+  name: "The file name is part of the authenticated context, so the key commitment no longer matches.",
+};
+
+async function tamper(kind) {
+  if (!state.ies || !state.dataKey) return;
+  const { ciphertext, metadata } = ies.unpackIES(state.ies);
+  const edited = ciphertext.slice();
+  const meta = structuredClone(metadata);
+  if (kind === "bit") edited[edited.length >> 1] ^= 0x01;
+  if (kind === "name") meta.context = { ...meta.context, filename: "renamed.png" };
+  const result = $("#tamper-result");
+  try {
+    const plaintext = await ies.decryptImage(edited, meta, state.dataKey);
+    result.dataset.kind = "opened";
+    result.textContent = `Opened: ${size(plaintext.length)} of ${meta.context.format || "image"}, byte for byte what you encrypted.`;
+  } catch (error) {
+    result.dataset.kind = "refused";
+    result.textContent = `Refused. ${explain(error)} ${TAMPER_NOTES[kind] || ""}`;
+  }
+  result.hidden = false;
+}
+
+// ---------------------------------------------------------------- the cloak's trace
+
+function renderTrace(cover, stego) {
+  // The change itself, amplified: invisible at 1x, everywhere at 120x.
+  const amplified = new Uint8Array(stego.width * stego.height * 3);
+  let largest = 0;
+  for (let p = 0; p < stego.width * stego.height; p += 1) {
+    for (let c = 0; c < 3; c += 1) {
+      const d = Math.abs(stego.data[p * stego.channels + c] - cover.data[p * cover.channels + c]);
+      largest = Math.max(largest, d);
+      amplified[p * 3 + c] = Math.min(255, d * 120);
+    }
+  }
+  // Which 2x2 blocks had a low detail bit flipped.
+  const before = detailLowBits(cover);
+  const after = detailLowBits(stego);
+  const flipped = new Uint8Array(before.data.length);
+  let changed = 0;
+  for (let i = 0; i < before.data.length; i += 3) {
+    if (before.data[i] !== after.data[i] || before.data[i + 1] !== after.data[i + 1] || before.data[i + 2] !== after.data[i + 2]) {
+      flipped[i] = flipped[i + 1] = flipped[i + 2] = 255;
+      changed += 1;
+    }
+  }
+  const frame = (selector, image, label, note) => {
+    const canvas = pixelsToCanvas(image);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", label);
+    showInFrame(selector, canvas, note);
+  };
+  frame("#trace-cover", stego, "The cloaked picture", "Looks like the cover");
+  frame(
+    "#trace-cloak",
+    { data: amplified, width: stego.width, height: stego.height, channels: 3 },
+    "The difference from the cover, amplified 120 times",
+    `No pixel moved more than ${largest} level${largest === 1 ? "" : "s"}`,
+  );
+  frame(
+    "#trace-diff",
+    { ...before, data: flipped },
+    "The 2×2 blocks whose lowest detail bits changed",
+    `${Math.round((changed / (before.data.length / 3)) * 100)}% of 2×2 blocks changed`,
+  );
+  $("#trace-empty").hidden = true;
+  $("#trace-strip").hidden = false;
 }
 
 // ---------------------------------------------------------------- break a cipher
@@ -626,6 +821,9 @@ async function start() {
     }
   });
   $("#attack-run").addEventListener("click", runAttack);
+  $("#tamper-bit").addEventListener("click", () => tamper("bit"));
+  $("#tamper-name").addEventListener("click", () => tamper("name"));
+  $("#tamper-none").addEventListener("click", () => tamper("none"));
   await Promise.all([loadCovers(), loadLab()]);
 }
 

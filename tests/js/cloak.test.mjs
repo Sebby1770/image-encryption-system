@@ -87,3 +87,15 @@ test("damaged, ordinary and malformed pictures are refused cleanly", async () =>
   await assert.rejects(cloakPixels("text", cover), CloakError);
   await assert.rejects(cloakPixels(new Uint8Array(1), cover, { bits: 4 }), CloakError);
 });
+
+test("detail low bits are half size, and a cloak changes them", async () => {
+  const { detailLowBits } = await import("../../src/image_encryption_system/static/js/ies-cloak.js");
+  const flat = { data: new Uint8Array(64 * 48 * 3).fill(120), width: 64, height: 48, channels: 3 };
+  const before = detailLowBits(flat);
+  assert.equal(before.width, 32);
+  assert.equal(before.height, 24);
+  assert.ok(before.data.every((value) => value === 0), "a flat cover has no detail");
+  const stego = await cloakPixels(new Uint8Array(400).fill(0x5a), flat, { bits: 1 });
+  const after = detailLowBits(stego);
+  assert.ok(after.data.some((value) => value === 255), "the cloak shows up in the low bits");
+});

@@ -726,6 +726,162 @@ legend {
   background: var(--red-wash);
 }
 
+/* ------------------------------------------------------------ inside the file */
+
+.empty-note {
+  padding: 1.25rem 1.5rem;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+  color: var(--ink-faint);
+  max-width: none;
+}
+
+.anatomy {
+  display: grid;
+  gap: 2rem;
+}
+
+.anatomy h3 {
+  margin-bottom: 0.75rem;
+}
+
+/* One bar for the whole file; tiny parts keep a readable minimum width. */
+.filebar {
+  display: flex;
+  min-height: 3.25rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--sheet);
+}
+
+.filebar-part {
+  display: grid;
+  align-content: center;
+  gap: 0.1rem;
+  min-width: 5.5rem;
+  padding: 0.4rem 0.6rem;
+  border-right: 1px solid var(--rule);
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.filebar-part:last-child {
+  border-right: 0;
+}
+
+.filebar-part strong {
+  font: 600 0.8125rem / 1.2 var(--font-label);
+}
+
+.part-magic { background: var(--green-wash); color: var(--green-deep); }
+.part-length { background: var(--violet-wash); color: var(--violet); }
+.part-meta { background: var(--brass-wash); color: var(--brass); }
+.part-cipher { background: var(--sheet); color: var(--ink-soft); flex: 1; }
+.part-tag { background: var(--red-wash); color: var(--red); }
+
+.anatomy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.hexdump {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  font: 0.75rem / 1.7 var(--font-mono);
+  white-space: pre;
+}
+
+.hexdump .offset,
+.hexdump .gap {
+  color: var(--ink-faint);
+}
+
+.hexdump .part-cipher {
+  background: none;
+}
+
+.fields {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  font-size: var(--step--1);
+}
+
+.fields div {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.fields dt code {
+  color: var(--brass);
+}
+
+.fields dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.fields .value {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.tamper {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.tamper .step-note {
+  margin-bottom: 1rem;
+}
+
+.tamper-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.tamper-result {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--green);
+  background: var(--green-wash);
+  max-width: none;
+}
+
+.tamper-result[data-kind="refused"] {
+  border-color: var(--red);
+  background: var(--red-wash);
+}
+
+/* ------------------------------------------------------------ the cloak's trace */
+
+.trace-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.trace-strip canvas {
+  width: 100%;
+  image-rendering: pixelated;
+}
+
 /* ------------------------------------------------------------ break a cipher */
 
 .attack {
@@ -1043,6 +1199,11 @@ legend {
 
   .attack-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .anatomy-grid,
+  .trace-strip {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

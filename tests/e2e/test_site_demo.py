@@ -77,6 +77,29 @@ def test_files_made_on_the_site_open_with_the_cli(browser, site_url, tmp_path, c
     page.click("#open-run")
     page.wait_for_selector("#step-open[data-done]", timeout=60_000)
     assert "matches the original byte for byte" in page.inner_text("#open-result")
+
+    # Inside the file: its parts, its fields, and what each kind of tampering meets.
+    assert page.is_visible("#anatomy")
+    assert "IES1" in page.inner_text("#hexdump")
+    fields = page.inner_text("#fields")
+    for key in ("key_commitment", "key_wrap.n", "context", "ciphertext_sha256"):
+        assert key in fields
+    outcomes = {}
+    for button in ("bit", "name", "none"):
+        page.click(f"#tamper-{button}")
+        page.wait_for_function(
+            "text => document.querySelector('#tamper-result').textContent.startsWith(text)",
+            arg="Opened" if button == "none" else "Refused",
+        )
+        outcomes[button] = page.inner_text("#tamper-result")
+        page.evaluate("document.querySelector('#tamper-result').textContent = ''")
+    assert "integrity" in outcomes["bit"]
+    assert "key commitment" in outcomes["name"]
+    assert "byte for byte" in outcomes["none"]
+
+    # The cloak's trace: three frames with their numbers.
+    assert page.is_visible("#trace-strip")
+    assert "% of 2×2 blocks changed" in page.inner_text("#trace-diff")
     context.close()
     assert errors == []
 

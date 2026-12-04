@@ -23,6 +23,7 @@
         </a>
         <nav class="nav" aria-label="Sections">
           <a href="#try">Try it</a>
+          <a href="#inside">Inside the file</a>
           <a href="#break">Break a cipher</a>
           <a href="#commitment">Key commitment</a>
           <a href="#lab">Cipher Lab</a>
@@ -149,6 +150,75 @@
             </div>
           </div>
           <p class="status" id="demo-status" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section class="section section-tint" id="inside" aria-labelledby="inside-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="inside-title">Inside the file you just made</h2>
+            <p>
+              A <code>.ies</code> file is four bytes of magic, a length, the metadata as JSON, then
+              the ciphertext and its 16-byte authentication tag. Nothing in the metadata is secret,
+              and nothing in it can be changed unnoticed: every field is either checked or
+              authenticated before a byte is decrypted.
+            </p>
+          </header>
+          <p class="empty-note" id="anatomy-empty">Encrypt a photo in step two and its bytes appear here.</p>
+          <div class="anatomy" id="anatomy" hidden>
+            <div class="filebar" id="filebar" role="img" aria-label="The parts of the file, by size"></div>
+            <div class="anatomy-grid">
+              <div class="hexdump-wrap">
+                <h3>The first and last bytes</h3>
+                <pre class="hexdump" id="hexdump"></pre>
+              </div>
+              <div>
+                <h3>What the metadata says</h3>
+                <dl class="fields" id="fields"></dl>
+              </div>
+            </div>
+            <div class="tamper">
+              <h3>Change one thing and try to open it</h3>
+              <p class="step-note">Each button edits a copy of your file, then opens it with the right key.</p>
+              <div class="tamper-actions">
+                <button class="button" type="button" id="tamper-bit">Flip one bit of the ciphertext</button>
+                <button class="button" type="button" id="tamper-name">Rename the image in the metadata</button>
+                <button class="button" type="button" id="tamper-none">Open it unchanged</button>
+              </div>
+              <p class="tamper-result" id="tamper-result" role="status" hidden></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="trace" aria-labelledby="trace-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="trace-title">What the cloak does not hide</h2>
+            <p>
+              The cloak keeps a file out of sight, not out of reach of software. Each pixel moves by
+              a few levels at most, which nobody can see, but amplified the change covers the whole
+              picture: the file's bits are whitened and spread over it by a public permutation.
+              A steganalyst who measures the statistics of the lowest detail bits can tell a cloaked
+              picture from an ordinary one, most easily on smooth covers. The encryption inside is
+              what protects the file.
+            </p>
+          </header>
+          <p class="empty-note" id="trace-empty">Hide your file in step three to see its trace.</p>
+          <div class="trace-strip" id="trace-strip" hidden>
+            <figure class="frame" id="trace-cover">
+              <div class="frame-mat"></div>
+              <figcaption><strong>The cloaked picture</strong><span class="frame-note"></span></figcaption>
+            </figure>
+            <figure class="frame" id="trace-cloak">
+              <div class="frame-mat"></div>
+              <figcaption><strong>The change, amplified 120 times</strong><span class="frame-note"></span></figcaption>
+            </figure>
+            <figure class="frame" id="trace-diff">
+              <div class="frame-mat"></div>
+              <figcaption><strong>Blocks whose lowest detail bits changed</strong><span class="frame-note"></span></figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 

@@ -364,6 +364,22 @@ export async function uncloakPixels(pixels) {
   return payload;
 }
 
+// The lowest bit of every HH (diagonal detail) coefficient, one pixel per 2x2
+// block and one colour channel per image channel, so a page can show what a
+// steganalyst looks at: smooth parts of a cover have near-zero detail, and a
+// cloak turns those low bits into noise. Returns RGB pixels, half size.
+export function detailLowBits(pixels) {
+  const image = checkImage(pixels);
+  const { details, quarter, half } = forward(image, 0);
+  const rows = image.h / 2;
+  const data = new Uint8Array(quarter * 3);
+  for (let c = 0; c < 3; c += 1) {
+    const hh = 3 * c * quarter + 2 * quarter;
+    for (let k = 0; k < quarter; k += 1) data[k * 3 + c] = (details[hh + k] & 1) * 255;
+  }
+  return { data, width: half, height: rows, channels: 3 };
+}
+
 // Peak signal-to-noise ratio between two pixel arrays of the same layout,
 // over the RGB channels only (alpha is ignored).
 export function psnr(a, b) {
