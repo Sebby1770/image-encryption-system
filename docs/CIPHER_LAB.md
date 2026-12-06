@@ -110,7 +110,9 @@ The critical values are computed, not copied, and checked:
 
 - **NPCR/UACI.** The formulas reproduce Wu, Noonan & Agaian's published table
   at all three significance levels (for 256×256: NPCR\* 99.5693% at α = 0.05,
-  UACI in (33.2824%, 33.6447%)). Over 400 runs AES-GCM's NPCR averaged 99.6098%
+  UACI in (33.2824%, 33.6447%)). The scorecard pools the three channels, so at
+  256 px it applies the same formulas to 3 × 256² values: NPCR\* 99.5862% and
+  UACI in (33.3589%, 33.5681%). Over 400 runs AES-GCM's NPCR averaged 99.6098%
   (theory 99.6094%) with standard deviation 0.0141 (theory 0.0141), and passed
   94.5% of the time.
 - **Chi-square.** 293.2478 is exactly the 95th percentile of chi-square with 255
@@ -123,8 +125,10 @@ The critical values are computed, not copied, and checked:
   only about 28% of the time. The lab uses `mean ± z·sd/√blocks`, which passes
   94.9% of random block sets.
 
-Every row is a 5% test, so a strong cipher misses one now and then by chance.
-That is why verdicts come only from the attacks.
+Local entropy, chi-square, NPCR/UACI and key sensitivity are 5% tests, so a
+strong cipher misses one now and then by chance; entropy has a fixed floor and
+the correlation bound is four standard errors, so those two almost never fail
+by chance. That is why verdicts come only from the attacks.
 
 ## The attacks
 

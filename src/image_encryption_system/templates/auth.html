@@ -1,18 +1,39 @@
 {% extends "layout.html" %}
+{% from "_seal.html" import seal %}
 
 {% block title %}
-  {% if mode == "register" %}Create Account{% else %}Sign In{% endif %} - Image Encryption System
+  {% if mode == "register" %}Create an account{% else %}Sign in{% endif %} - Image Encryption System
 {% endblock %}
 
-{% block content %}
-  <section class="auth-grid" aria-label="Authentication">
-    <div class="auth-panel">
-      <h1>{% if mode == "register" %}Create a secure vault{% else %}Sign in to your vault{% endif %}</h1>
-      <p>
-        Encrypt private photos with AES-GCM or RSA hybrid encryption, then decrypt
-        them only after authorization.
-      </p>
+{% block body_class %}page-auth{% endblock %}
 
+{% block content %}
+  <section class="auth" aria-label="{% if mode == 'register' %}Create an account{% else %}Sign in{% endif %}">
+    <div class="auth-intro">
+      <div class="auth-seal">{{ seal("image-encryption-system", 1200, 860, True) }}</div>
+      <p class="auth-statement">A private vault for your photos.</p>
+      <p class="lede">
+        Photos are encrypted in your browser before they are uploaded, so the server
+        stores only ciphertext it cannot open.
+      </p>
+      <ul class="auth-facts">
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          <span><strong>Encrypted before upload.</strong> AES-256-GCM, with a fresh key for every image.</span>
+        </li>
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>
+          <span><strong>Shared to one person's key.</strong> Re-key an image to cut off anyone you stop sharing with.</span>
+        </li>
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+          <span><strong>Every action on record.</strong> Sign-ins, uploads, shares and decrypts go in a tamper-evident log.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="auth-panel">
+      <h1>{% if mode == "register" %}Create an account{% else %}Sign in{% endif %}</h1>
       <form
         class="form-stack"
         method="post"
@@ -21,7 +42,7 @@
         {{ csrf_field }}
         <label>
           Username
-          <input name="username" type="text" autocomplete="username" required>
+          <input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         </label>
         <label>
           Password
@@ -39,8 +60,11 @@
             <progress id="password-meter-bar" max="5" value="0" aria-hidden="true"></progress>
             <small id="password-meter-label" class="field-note" role="status">Enter a password</small>
           </div>
+          <p class="field-note">
+            Your password also unlocks your private key, so there is no reset. Keep it somewhere safe.
+          </p>
         {% endif %}
-        <button class="button button-primary" type="submit">
+        <button class="button button-primary button-block" type="submit">
           {% if mode == "register" %}Create account{% else %}Sign in{% endif %}
         </button>
       </form>
@@ -53,17 +77,5 @@
         {% endif %}
       </p>
     </div>
-
-    <div class="security-panel" aria-label="Security summary">
-      <h2>Protection model</h2>
-      <ul>
-        <li>Per-image AES-256-GCM data keys</li>
-        <li>Passphrase or RSA-OAEP key wrapping</li>
-        <li>Share by re-wrapping the same data key</li>
-        <li>Encrypted private keys and owner-only ciphertext</li>
-        <li>Login rate limits, lockout, and an audit log</li>
-      </ul>
-    </div>
   </section>
 {% endblock %}
-

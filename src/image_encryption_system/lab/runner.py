@@ -1,8 +1,9 @@
 """Run the whole lab on one image: every cipher, scored and attacked.
 
 The verdict comes from the attacks, never from the statistics: a cipher that
-passes every statistical row can still be broken, and each row is a 5% test
-that a strong cipher fails now and then by chance.
+passes every statistical row can still be broken. Most rows are 5% tests that a
+strong cipher fails now and then by chance (entropy has a fixed floor, and the
+correlation bound is four standard errors).
 
 1. **Broken**: the structure or impulse attack recovered the image.
 2. **Leaks**: it acts as a codebook, encrypts the same image the same way

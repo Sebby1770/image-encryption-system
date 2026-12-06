@@ -23,9 +23,9 @@ def test_audit_page_and_api_are_owner_only(tmp_path) -> None:
 
     page = client.get("/audit")
     assert page.status_code == 200
-    assert b'<span class="pill">login</span>' in page.data
-    assert b'<span class="pill">upload</span>' in page.data
-    assert b'<span class="pill">decrypt</span>' in page.data
+    assert b'<span class="pill">Signed in</span>' in page.data
+    assert b'<span class="pill">Encrypted an image</span>' in page.data
+    assert b'<span class="pill">Decrypted an image</span>' in page.data
 
     headers = bearer_headers(client, "alice")
     api = client.get("/api/audit", headers=headers)
@@ -38,8 +38,8 @@ def test_audit_page_and_api_are_owner_only(tmp_path) -> None:
     logout(client)
     register(client, "bob")
     bob_page = client.get("/audit")
-    assert b'<span class="pill">upload</span>' not in bob_page.data
-    assert b'<span class="pill">decrypt</span>' not in bob_page.data
+    assert b'<span class="pill">Encrypted an image</span>' not in bob_page.data
+    assert b'<span class="pill">Decrypted an image</span>' not in bob_page.data
 
     bob_headers = bearer_headers(client, "bob", PASSWORD)
     bob_api = client.get("/api/audit", headers=bob_headers)

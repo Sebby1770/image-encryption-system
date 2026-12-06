@@ -68,6 +68,7 @@ _WHITENING_KEY = hashlib.sha256(b"IES-CLOAK-V1").digest()
 _GOLDEN = 0.6180339887
 _CHUNK = 1 << 20
 _NOT_CLOAKED = "This image does not carry a vault file, or it was recompressed or edited."
+NOT_CLOAKED_MESSAGE = _NOT_CLOAKED  # ies-cloak.js says the same thing
 _HEADER = struct.Struct(">4sBBHI32s")
 _IMAGE_ERRORS = (
     OSError,
@@ -247,9 +248,27 @@ def _symbols(data: bytes, bits: int) -> NDArray[np.uint8]:
 
 
 def _unsymbols(symbols: NDArray[np.integer], bits: int, length: int) -> bytes:
-    shifts = np.arange(bits - 1, -1, -1)
-    stream = ((symbols.astype(np.uint8)[:, None] >> shifts) & 1).astype(np.uint8).ravel()
-    return np.packbits(stream[: length * 8]).tobytes()
+    """Bytes from ``bits``-bit symbols, most significant first (uint8 throughout)."""
+    values = symbols.astype(np.uint8)
+    stream = np.empty((values.size, bits), dtype=np.uint8)
+    for column in range(bits):
+        np.bitwise_and(values >> np.uint8(bits - 1 - column), np.uint8(1), out=stream[:, column])
+    return np.packbits(stream.ravel()[: length * 8]).tobytes()
+
+
+def _extract(details: NDArray[np.int16], start: int, length: int, bits: int) -> bytes:
+    """``length`` whitened payload bytes from the slots after the header, a chunk at a time.
+
+    Each chunk holds a multiple of eight symbols, so it packs into whole bytes.
+    """
+    slots = math.ceil(length * 8 / bits)
+    mask = (1 << bits) - 1
+    pieces = []
+    for at in range(start, start + slots, _CHUNK):
+        stop = min(at + _CHUNK, start + slots)
+        chunk = _read(details, at, stop, mask)
+        pieces.append(_unsymbols(chunk, bits, (chunk.size * bits) // 8))
+    return b"".join(pieces)[:length]
 
 
 def _forward(rgb: RGB, margin: int = 0) -> tuple[list[NDArray[np.int16]], NDArray[np.int16]]:
@@ -394,9 +413,7 @@ def uncloak(png_bytes: bytes, *, max_pixels: int = DEFAULT_MAX_INPUT_PIXELS) -> 
     ):
         raise CloakError(_NOT_CLOAKED)
 
-    slots = math.ceil(length * 8 / bits)
-    symbols = _read(details, HEADER_SLOTS, HEADER_SLOTS + slots, (1 << bits) - 1)
-    whitened = _unsymbols(symbols, bits, length)
+    whitened = _extract(details, HEADER_SLOTS, length, bits)
     payload = _xor(whitened, _whitening(HEADER_BYTES + length)[HEADER_BYTES:])
     if hashlib.sha256(payload).digest() != digest:
         raise CloakError(_NOT_CLOAKED)

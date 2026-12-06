@@ -116,14 +116,14 @@ def test_session_idle_timeout_signs_out(tmp_path) -> None:
     client = app.test_client()
     register(client, "alice")
     login(client, "alice")
-    assert b"Encrypted image vault" in client.get("/dashboard").data
+    assert b'id="vault"' in client.get("/dashboard").data
 
     with client.session_transaction() as sess:
         sess["last_seen"] = time.time() - 120
 
     bounced = client.get("/dashboard", follow_redirects=True)
     assert b"Sign in to continue" in bounced.data
-    assert b"Encrypted image vault" not in bounced.data
+    assert b'id="vault"' not in bounced.data
 
 
 def test_integrity_hash_and_cli_rewrap(tmp_path, capsys) -> None:

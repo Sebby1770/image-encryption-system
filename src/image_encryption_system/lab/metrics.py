@@ -238,7 +238,8 @@ def score(
             local_mean,
             tuple(local or ()),
             None if local_mean is None else low < local_mean < high,
-            f"mean of 30 random 1,936-pixel blocks per channel; pass in ({low:.5f}, {high:.5f})"
+            f"mean of 90 random 1,936-pixel blocks, 30 per channel; the pooled mean passes "
+            f"in ({low:.5f}, {high:.5f}), not each channel's value"
             if local_mean is not None
             else "needs at least 58,080 pixels (256 px)",
         )

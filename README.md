@@ -1,6 +1,13 @@
 # Image Encryption System
 
-**Live site:** [https://sebby1770.github.io/image-encryption-system/](https://sebby1770.github.io/image-encryption-system/)
+**Try it in your browser:** [sebby1770.github.io/image-encryption-system](https://sebby1770.github.io/image-encryption-system/).
+Encrypt a photo to a real `.ies` file, hide that file inside another picture,
+open it again, and break two chaos ciphers with a single chosen image. The page
+runs the vault's own browser code and its security policy only lets it fetch
+files from its own address, so nothing you drop on it is uploaded. Files made
+there open with `ies decrypt` and `ies uncloak`.
+
+![The vault: every image appears as a guilloche seal drawn from its id](web/assets/vault/vault-light.webp)
 
 A Flask image vault that encrypts photos with **AES-256-GCM** before they touch
 disk. Per-image data keys are wrapped with Scrypt+AES or RSA-OAEP, and every new
@@ -18,6 +25,20 @@ next to the vault's AES-256-GCM, scores them with the statistics papers report,
 and breaks the weak ones with real attacks.
 
 ## Features
+
+- **A public demo that does the real thing** ([`web/`](web/),
+  [`scripts/build_site.py`](scripts/build_site.py)). The four-step demo
+  encrypts with the same `ies-crypto.js` the vault ships, cloaks with
+  `ies-cloak.js` (bit-for-bit with `cloak.py`, checked under Node), and reads
+  each PNG back before offering it. "Inside the file" maps the visitor's own
+  `.ies` byte by byte and shows a flipped bit and a renamed image being
+  refused; "What the cloak does not hide" shows its trace. "Break a cipher" recovers 100% of a photo
+  from logistic-map XOR and the Arnold cat map with one chosen picture, and
+  shows AES-GCM holding. The site publishes from `main` only.
+- **Seals instead of thumbnails.** The vault never shows a picture it cannot
+  decrypt: each image appears as a guilloche rosette drawn from its id
+  (`static/js/guilloche.js`), the same for its owner, every recipient and
+  every link visitor.
 
 - **Key-committing envelopes (version 4).** AES-GCM alone lets one ciphertext
   carry a valid tag under two different keys, so an owner could give two share
@@ -333,6 +354,19 @@ Read your audit log:
 curl http://127.0.0.1:5000/api/audit \
   -H "Authorization: Bearer <token>"
 ```
+
+## Public site
+
+```bash
+python scripts/build_site.py --out _site          # web/ + the vault's browser modules + covers + lab report
+python -m http.server 8000 --directory _site      # then open http://127.0.0.1:8000
+IES_INSTANCE_DIR=/tmp/ies-demo python scripts/seed_demo.py   # a populated scratch vault to explore
+```
+
+The build copies the vault's browser modules unchanged into `js/vault/`,
+draws one cover per palette, and runs the Cipher Lab with a fixed key and fixed
+nonces, so the published report is the same on every build.
+`.github/workflows/pages.yml` runs it on pushes to `main`.
 
 ## Tests
 

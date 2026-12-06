@@ -1,8 +1,31 @@
 {% extends "layout.html" %}
+{% from "_seal.html" import seal %}
 
-{% block title %}Dashboard - Image Encryption System{% endblock %}
+{% block title %}Your vault - Image Encryption System{% endblock %}
+
+{% block body_class %}page-vault{% endblock %}
+
+{% macro facts(asset) -%}
+  <ul class="tile-facts">
+    <li>
+      {% if asset.end_to_end %}
+        <span class="badge badge-e2e" title="Encrypted in your browser. The server has never held its key or the picture.">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>End-to-end
+        </span>
+      {% else %}
+        <span class="badge badge-server" title="Encrypted by the server, which saw the picture while doing so.">
+          <svg class="icon" aria-hidden="true"><use href="#i-server"/></svg>Server-side
+        </span>
+      {% endif %}
+    </li>
+    <li>{{ asset.image_format }}</li>
+    <li>{{ asset.width }} × {{ asset.height }}</li>
+    <li>{{ "Passphrase" if asset.algorithm == "AES-GCM" else "Account key" }}</li>
+  </ul>
+{%- endmacro %}
 
 {% block content %}
+  {% set filtered = query or selected_algorithm or favorites_only %}
   <div
     id="vault"
     data-user-id="{{ current_user.id }}"
@@ -12,432 +35,465 @@
     data-max-pixels="{{ max_image_pixels }}"
     data-csrf="{{ csrf_token }}"
   >
-  <section class="dashboard-header">
-    <div>
-      <h1>Encrypted image vault</h1>
-      <p>Encrypt images in your browser so the server only ever stores ciphertext, or on the server. Share by re-wrapping the same AES data key.</p>
-    </div>
-    <div class="metric-row">
-      <div class="metric">
-        <span>{{ assets|length }}</span>
-        <small>your images</small>
-      </div>
-      <div class="metric">
-        <span>{{ shared_items|length }}</span>
-        <small>shared with you</small>
-      </div>
-    </div>
-  </section>
+    <header class="page-head">
+      <h1>Your vault</h1>
+      <p class="lede">
+        {{ assets|length }} image{{ "" if assets|length == 1 else "s" }}{% if filtered %} match{{ "es" if assets|length == 1 else "" }} your filter{% else %} in your vault{% endif %}{% if shared_items %}, and {{ shared_items|length }} shared with you{% endif %}.
+        Each image is shown by its seal, a pattern made from its id. The picture itself only appears when you decrypt it.
+      </p>
+    </header>
 
-  <p class="e2e-status" id="e2e-status" role="status" aria-live="polite" hidden></p>
+    <p class="e2e-status" id="e2e-status" role="status" aria-live="polite" hidden></p>
 
-  <section class="workspace-grid">
-    <div class="sidebar-stack">
-      <form class="upload-panel" id="upload-form" method="post" action="{{ url_for('upload_image') }}" enctype="multipart/form-data">
-        {{ csrf_field }}
-        <h2>Encrypt image</h2>
-        <fieldset class="mode-switch">
-          <legend>Where to encrypt</legend>
-          <label class="mode-option">
-            <input type="radio" name="mode" value="browser" id="mode-browser" disabled>
-            <span>In this browser <span class="badge badge-e2e">End-to-end</span></span>
+    <div class="workspace">
+      <aside class="composer" aria-label="Encrypt an image">
+        <form class="upload-panel" id="upload-form" method="post" action="{{ url_for('upload_image') }}" enctype="multipart/form-data">
+          {{ csrf_field }}
+          <h2>Encrypt an image</h2>
+          <fieldset class="mode-switch">
+            <legend>Where to encrypt</legend>
+            <label class="mode-option">
+              <input type="radio" name="mode" value="browser" id="mode-browser" disabled>
+              <span class="mode-title">In this browser <span class="badge badge-e2e">End-to-end</span></span>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="mode" value="server" id="mode-server" checked>
+              <span class="mode-title">On the server</span>
+            </label>
+          </fieldset>
+          <p class="field-note" id="mode-note">
+            Server mode: the image is sent to the server, stripped of metadata, and encrypted there.
+          </p>
+
+          <label class="dropzone">
+            <input class="file-input" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/tiff" required>
+            <svg class="dropzone-icon" aria-hidden="true"><use href="#i-upload"/></svg>
+            <span class="dropzone-title">Choose an image</span>
+            <span class="drop-hint" id="drop-hint">or drop an image here</span>
           </label>
-          <label class="mode-option">
-            <input type="radio" name="mode" value="server" id="mode-server" checked>
-            <span>On the server</span>
-          </label>
-        </fieldset>
-        <p class="field-note" id="mode-note">
-          Server mode: the image is sent to the server, stripped of metadata, and encrypted there.
-        </p>
-        <label>
-          Image file
-          <input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/tiff" required>
-        </label>
-        <p class="field-note drop-hint" id="drop-hint">or drop an image here</p>
-        <label>
-          Algorithm
-          <select name="algorithm" id="algorithm-select">
-            {% for value, label in algorithms %}
-              <option value="{{ value }}">{{ label }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label id="passphrase-field">
-          AES passphrase
-          <input name="passphrase" type="password" autocomplete="off" placeholder="Required for AES-GCM mode">
-        </label>
-        <p class="field-note" id="algorithm-note">
-          AES-GCM passphrase mode derives a key with Scrypt and wraps the image data key.
-        </p>
-        <button class="button button-primary" type="submit">Encrypt and store</button>
-      </form>
 
-      <form class="upload-panel" method="post" action="{{ url_for('restore_backup') }}" enctype="multipart/form-data">
-        {{ csrf_field }}
-        <h2>Restore backup</h2>
-        <p class="field-note">Upload a zip exported from this vault. Ciphertext and metadata only — no private keys.</p>
-        <label>
-          Backup zip
-          <input name="backup" type="file" accept=".zip,application/zip" required>
-        </label>
-        <button class="button button-secondary" type="submit">Restore encrypted images</button>
-      </form>
-    </div>
-
-    <section class="vault-list" aria-label="Encrypted images">
-      <div class="section-heading">
-        <h2>Vault</h2>
-        <form class="filter-bar" method="get" action="{{ url_for('dashboard') }}">
           <label>
-            Search
-            <input name="q" type="search" value="{{ query }}" placeholder="Filter by name">
-          </label>
-          <label>
-            Algorithm
-            <select name="algorithm">
-              <option value="" {% if not selected_algorithm %}selected{% endif %}>All</option>
+            Lock it with
+            <select name="algorithm" id="algorithm-select">
               {% for value, label in algorithms %}
-                <option value="{{ value }}" {% if selected_algorithm == value %}selected{% endif %}>{{ label }}</option>
+                <option value="{{ value }}">{{ label }}</option>
               {% endfor %}
             </select>
           </label>
-          <label>
-            <input name="favorites" type="checkbox" value="1" {% if favorites_only %}checked{% endif %}>
-            Favorites
+          <label id="passphrase-field">
+            Passphrase
+            <input name="passphrase" type="password" autocomplete="off" placeholder="Needed to open it later">
           </label>
-          <button class="button button-ghost" type="submit">Filter</button>
+          <p class="field-note" id="algorithm-note">
+            Locked with a passphrase you choose. Anyone you give the passphrase to can open it.
+          </p>
+          <button class="button button-primary button-block" type="submit">Encrypt and store</button>
         </form>
-      </div>
 
-      {% if assets %}
-        <div class="asset-list">
-          {% for asset in assets %}
-            <article class="asset-card{% if asset.end_to_end %} asset-card-e2e{% endif %}">
-              <div>
-                <h3>{{ asset.original_filename }}{% if asset.favorite %} ★{% endif %}</h3>
-                <p>
-                  {% if asset.end_to_end %}<span class="badge badge-e2e" title="Encrypted in your browser. The server has never held its key or plaintext.">End-to-end</span>{% endif %}
-                  {{ asset.algorithm }} · {{ asset.image_format }} · {{ asset.width }}x{{ asset.height }}
-                </p>
-                <small>{{ asset.created_at }}</small>
-                {% if asset.notes %}
-                  <p class="field-note">{{ asset.notes }}</p>
-                {% endif %}
-                {% if recipients.get(asset.id) %}
-                  <ul class="recipient-list">
-                    {% for rec in recipients[asset.id] %}
-                      <li class="recipient-row">
-                        <span class="share-note">
-                          Shared with {{ rec.username }}
-                          {% if rec.expires_at %}
-                            <span class="expiry-note">· expires {{ rec.expires_at }}</span>
-                          {% endif %}
-                        </span>
-                        <form method="post" action="{{ url_for('revoke_share', share_id=rec.share_id) }}">
-                          {{ csrf_field }}
-                          <button class="button button-danger" type="submit">Revoke</button>
-                        </form>
-                      </li>
-                    {% endfor %}
-                  </ul>
-                {% endif %}
-                {% if links.get(asset.id) %}
-                  <ul class="recipient-list">
-                    {% for link in links[asset.id] %}
-                      <li class="recipient-row">
-                        <span class="share-note">
-                          Link #{{ link.id }}
-                          {% if link.label %} · {{ link.label }}{% endif %}
-                          · used {{ link.download_count }}{% if link.max_downloads %}/{{ link.max_downloads }}{% endif %}
-                          {% if link.expires_at %}
-                            <span class="expiry-note">· expires {{ link.expires_at }}</span>
-                          {% endif %}
-                        </span>
-                        <form method="post" action="{{ url_for('revoke_link_share', link_id=link.id) }}">
-                          {{ csrf_field }}
-                          <button class="button button-danger" type="submit">Revoke link</button>
-                        </form>
-                      </li>
-                    {% endfor %}
-                  </ul>
-                {% endif %}
-              </div>
-              <div class="asset-actions">
-                {% if asset.end_to_end %}
-                  <form class="e2e-open" data-e2e-asset="{{ asset.id }}">
-                    {% if asset.algorithm == "AES-GCM" %}
-                      <label>
-                        Passphrase
-                        <input name="secret" type="password" autocomplete="off" required>
-                      </label>
-                    {% else %}
-                      <label>
-                        Account password
-                        <input name="secret" type="password" autocomplete="current-password" data-account-secret required>
-                      </label>
-                    {% endif %}
-                    <button class="button button-secondary" type="submit">Decrypt in browser</button>
-                  </form>
-                {% else %}
-                  <form method="post" action="{{ url_for('decrypt_image', asset_id=asset.id) }}" target="_blank">
-                    {{ csrf_field }}
-                    {% if asset.algorithm == "AES-GCM" %}
-                      <label>
-                        Passphrase
-                        <input name="passphrase" type="password" autocomplete="off" required>
-                      </label>
-                    {% else %}
-                      <label>
-                        Private key password
-                        <input name="private_key_passphrase" type="password" autocomplete="current-password" required>
-                      </label>
-                    {% endif %}
-                    <button class="button button-secondary" type="submit">Decrypt preview</button>
-                  </form>
-                {% endif %}
-                <div class="action-row">
-                  <button
-                    class="button button-ghost {% if asset.end_to_end %}e2e-share-open{% else %}share-open{% endif %}"
-                    type="button"
-                    data-asset-id="{{ asset.id }}"
-                    data-algorithm="{{ asset.algorithm }}"
-                    data-filename="{{ asset.original_filename }}"
-                    {% if asset.end_to_end %}disabled{% endif %}
-                  >Share</button>
-                  <button
-                    class="button button-ghost {% if asset.end_to_end %}e2e-link-open{% else %}link-open{% endif %}"
-                    type="button"
-                    data-asset-id="{{ asset.id }}"
-                    data-algorithm="{{ asset.algorithm }}"
-                    data-filename="{{ asset.original_filename }}"
-                    {% if asset.end_to_end %}disabled{% endif %}
-                  >Link</button>
-                  <a class="button button-ghost" href="{{ url_for('download_ciphertext', asset_id=asset.id) }}">.ies</a>
-                  <a class="button button-ghost" href="{{ url_for('cloak_form', asset_id=asset.id) }}">Cloak</a>
-                  <form method="post" action="{{ url_for('delete_image', asset_id=asset.id) }}" data-confirm="Delete this ciphertext permanently?">
-                    {{ csrf_field }}
-                    <button class="button button-danger" type="submit">Delete</button>
-                  </form>
-                </div>
-                <details class="rotate-details">
-                  <summary>Rename / notes</summary>
-                  <form method="post" action="{{ url_for('update_image_meta', asset_id=asset.id) }}" class="rotate-form">
-                    {{ csrf_field }}
-                    <label>
-                      Filename
-                      <input name="filename" type="text" value="{{ asset.original_filename }}" required>
-                    </label>
-                    <label>
-                      Notes
-                      <input name="notes" type="text" value="{{ asset.notes }}" placeholder="Optional note (stored unencrypted)">
-                    </label>
-                    <label>
-                      <input name="favorite" type="checkbox" value="1" {% if asset.favorite %}checked{% endif %}>
-                      Favorite
-                    </label>
-                    <button class="button button-ghost" type="submit">Save details</button>
-                  </form>
-                </details>
-                {% if asset.end_to_end %}
-                  <details class="rotate-details">
-                    <summary>Re-key (cut off old keys)</summary>
-                    <form class="rotate-form e2e-rekey" data-e2e-asset="{{ asset.id }}">
-                      <p class="field-note">
-                        Revoking a share cannot take back a key someone already saved. Re-keying re-encrypts
-                        this image in your browser under a new key: shares you keep get the new key, every
-                        other share and every link stops working.
-                      </p>
-                      {% if recipients.get(asset.id) %}
-                        <fieldset class="keep-list">
-                          <legend>Keep sharing with</legend>
-                          {% for rec in recipients[asset.id] %}
-                            <label class="mode-option">
-                              <input type="checkbox" name="keep" value="{{ rec.username }}" checked>
-                              <span>{{ rec.username }}</span>
-                            </label>
-                          {% endfor %}
-                        </fieldset>
+        <details class="restore-panel">
+          <summary>Restore a backup</summary>
+          <form method="post" action="{{ url_for('restore_backup') }}" enctype="multipart/form-data" class="form-stack">
+            {{ csrf_field }}
+            <p class="field-note">A zip downloaded from Backup. It holds ciphertext only, never your keys.</p>
+            <label>
+              Backup zip
+              <input name="backup" type="file" accept=".zip,application/zip" required>
+            </label>
+            <button class="button button-ghost button-block" type="submit">Restore encrypted images</button>
+          </form>
+        </details>
+      </aside>
+
+      <div class="vault-column">
+        <section class="vault-list" aria-labelledby="vault-heading">
+          <div class="section-heading">
+            <h2 id="vault-heading">Images</h2>
+            <form class="filter-bar" method="get" action="{{ url_for('dashboard') }}" role="search">
+              <label class="search-field">
+                <span class="visually-hidden">Search</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <input name="q" type="search" value="{{ query }}" placeholder="Search names and notes">
+              </label>
+              <label class="select-field">
+                <span class="visually-hidden">Lock</span>
+                <select name="algorithm">
+                  <option value="" {% if not selected_algorithm %}selected{% endif %}>Any lock</option>
+                  {% for value, label in algorithms %}
+                    <option value="{{ value }}" {% if selected_algorithm == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="chip-toggle">
+                <input name="favorites" type="checkbox" value="1" {% if favorites_only %}checked{% endif %}>
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                Favorites
+              </label>
+              <button class="button button-ghost" type="submit">Filter</button>
+            </form>
+          </div>
+
+          {% if assets %}
+            <div class="asset-list">
+              {% for asset in assets %}
+                <article class="asset-card{% if asset.end_to_end %} asset-card-e2e{% endif %}">
+                  <figure class="tile-seal">
+                    {{ seal(asset.stored_filename, asset.width, asset.height, asset.end_to_end) }}
+                  </figure>
+                  <div class="tile-body">
+                    <header class="tile-head">
+                      <h3>{{ asset.original_filename }}</h3>
+                      {% if asset.favorite %}
+                        <svg class="icon tile-favorite" role="img" aria-label="Favorite"><use href="#i-star"/></svg>
                       {% endif %}
-                      <label>
-                        {% if asset.algorithm == "AES-GCM" %}Passphrase{% else %}Account password{% endif %}
-                        <input
-                          name="secret"
-                          type="password"
-                          {% if asset.algorithm == "AES-GCM" %}autocomplete="off"{% else %}autocomplete="current-password" data-account-secret{% endif %}
-                          required
-                        >
-                      </label>
-                      <button class="button button-danger" type="submit">Re-key in browser</button>
-                    </form>
-                  </details>
-                {% endif %}
-                {% if asset.algorithm == "AES-GCM" %}
-                  <details class="rotate-details">
-                    <summary>Rotate passphrase</summary>
+                    </header>
+                    {{ facts(asset) }}
+                    <p class="tile-date">Added {{ asset.created_at|when }}</p>
+                    {% if asset.notes %}
+                      <p class="tile-notes">{{ asset.notes }}</p>
+                    {% endif %}
+
                     {% if asset.end_to_end %}
-                      <form class="rotate-form e2e-rotate" data-e2e-asset="{{ asset.id }}">
-                        <label>
-                          Current passphrase
-                          <input name="old_passphrase" type="password" autocomplete="off" required>
+                      <form class="unlock e2e-open" data-e2e-asset="{{ asset.id }}">
+                        <label class="unlock-field">
+                          <span class="visually-hidden">{% if asset.algorithm == "AES-GCM" %}Passphrase{% else %}Account password{% endif %}</span>
+                          {% if asset.algorithm == "AES-GCM" %}
+                            <input name="secret" type="password" autocomplete="off" placeholder="Passphrase" required>
+                          {% else %}
+                            <input name="secret" type="password" autocomplete="current-password" placeholder="Account password" data-account-secret required>
+                          {% endif %}
                         </label>
-                        <label>
-                          New passphrase
-                          <input name="new_passphrase" type="password" autocomplete="off" required>
-                        </label>
-                        <button class="button button-ghost" type="submit">Rotate in browser</button>
+                        <button class="button button-primary" type="submit">Decrypt</button>
                       </form>
                     {% else %}
-                      <form method="post" action="{{ url_for('rotate_passphrase', asset_id=asset.id) }}" class="rotate-form">
+                      <form class="unlock" method="post" action="{{ url_for('decrypt_image', asset_id=asset.id) }}" target="_blank">
                         {{ csrf_field }}
-                        <label>
-                          Current passphrase
-                          <input name="old_passphrase" type="password" autocomplete="off" required>
+                        <label class="unlock-field">
+                          {% if asset.algorithm == "AES-GCM" %}
+                            <span class="visually-hidden">Passphrase</span>
+                            <input name="passphrase" type="password" autocomplete="off" placeholder="Passphrase" required>
+                          {% else %}
+                            <span class="visually-hidden">Account password</span>
+                            <input name="private_key_passphrase" type="password" autocomplete="current-password" placeholder="Account password" required>
+                          {% endif %}
                         </label>
-                        <label>
-                          New passphrase
-                          <input name="new_passphrase" type="password" autocomplete="off" required>
-                        </label>
-                        <button class="button button-ghost" type="submit">Rotate wrap</button>
+                        <button class="button button-primary" type="submit">Decrypt on server</button>
                       </form>
                     {% endif %}
-                  </details>
-                {% endif %}
-              </div>
-            </article>
-          {% endfor %}
-        </div>
-      {% else %}
-        <div class="empty-state">
-          <h3>No encrypted images match</h3>
-          <p>Upload a photo or clear the search filter to see your vault.</p>
-        </div>
-      {% endif %}
 
-      <section class="shared-inbox" aria-label="Shared with me">
-        <h2>Shared with me</h2>
-        {% if shared_items %}
-          <div class="asset-list">
-            {% for item in shared_items %}
-              <article class="asset-card{% if item.asset.end_to_end %} asset-card-e2e{% endif %}">
-                <div>
-                  <h3>{{ item.asset.original_filename }}</h3>
-                  <p>
-                    {% if item.asset.end_to_end %}<span class="badge badge-e2e">End-to-end</span>{% endif %}
-                    From {{ item.owner_username }} · {{ item.asset.algorithm }} · {{ item.asset.image_format }}
-                  </p>
-                  <small>
-                    Shared {{ item.share.created_at }}
-                    {% if item.share.expires_at %}
-                      <span class="expiry-note">
-                        · expires {{ item.share.expires_at }}
-                        {% if item.share.is_expired() %}(expired){% endif %}
-                      </span>
+                    {% set shared_with = recipients.get(asset.id, []) %}
+                    {% set live_links = links.get(asset.id, []) %}
+                    {% if shared_with or live_links %}
+                      <p class="tile-access">
+                        <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>
+                        {%- if shared_with %} Shared with {{ shared_with|map(attribute='username')|join(', ') }}{% endif %}
+                        {%- if shared_with and live_links %} and{% endif %}
+                        {%- if live_links %} {{ live_links|length }} link{{ 's' if live_links|length != 1 }}{% endif %}
+                      </p>
                     {% endif %}
-                  </small>
-                </div>
-                {% if item.asset.end_to_end %}
-                  <form class="e2e-open" data-e2e-asset="{{ item.asset.id }}">
-                    <label>
-                      Your account password
-                      <input name="secret" type="password" autocomplete="current-password" data-account-secret required>
-                    </label>
-                    <button class="button button-secondary" type="submit">Decrypt in browser</button>
-                  </form>
-                {% else %}
-                  <form method="post" action="{{ url_for('decrypt_image', asset_id=item.asset.id) }}" target="_blank">
-                    {{ csrf_field }}
-                    <label>
-                      Your account password
-                      <input name="private_key_passphrase" type="password" autocomplete="current-password" required>
-                    </label>
-                    <button class="button button-secondary" type="submit">Decrypt preview</button>
-                  </form>
-                {% endif %}
-              </article>
-            {% endfor %}
+
+                    <details class="tile-manage">
+                      <summary>Share, export and manage</summary>
+                      <div class="tile-manage-body">
+                    <div class="tile-actions">
+                      <button
+                        class="button button-quiet {% if asset.end_to_end %}e2e-share-open{% else %}share-open{% endif %}"
+                        type="button"
+                        data-asset-id="{{ asset.id }}"
+                        data-algorithm="{{ asset.algorithm }}"
+                        data-filename="{{ asset.original_filename }}"
+                        {% if asset.end_to_end %}disabled{% endif %}
+                      ><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+                      <button
+                        class="button button-quiet {% if asset.end_to_end %}e2e-link-open{% else %}link-open{% endif %}"
+                        type="button"
+                        data-asset-id="{{ asset.id }}"
+                        data-algorithm="{{ asset.algorithm }}"
+                        data-filename="{{ asset.original_filename }}"
+                        {% if asset.end_to_end %}disabled{% endif %}
+                      ><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>Link</button>
+                      <a class="button button-quiet" href="{{ url_for('download_ciphertext', asset_id=asset.id) }}" title="Download the encrypted .ies file">
+                        <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>.ies
+                      </a>
+                      <a class="button button-quiet" href="{{ url_for('cloak_form', asset_id=asset.id) }}" title="Download it hidden inside an ordinary-looking PNG">
+                        <svg class="icon" aria-hidden="true"><use href="#i-cloak"/></svg>Cloak
+                      </a>
+                      <form method="post" action="{{ url_for('delete_image', asset_id=asset.id) }}" data-confirm="Delete this image permanently? Its ciphertext cannot be recovered.">
+                        {{ csrf_field }}
+                        <button class="button button-quiet button-quiet-danger" type="submit">
+                          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Delete
+                        </button>
+                      </form>
+                    </div>
+
+                    {% if recipients.get(asset.id) or links.get(asset.id) %}
+                      <ul class="access-list" aria-label="Who can open {{ asset.original_filename }}">
+                        {% for rec in recipients.get(asset.id, []) %}
+                          <li class="recipient-row">
+                            <span class="access-who">
+                              <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+                              Shared with {{ rec.username }}
+                            </span>
+                            {% if rec.expires_at %}
+                              <span class="access-when">until {{ rec.expires_at|when }}</span>
+                            {% endif %}
+                            <form method="post" action="{{ url_for('revoke_share', share_id=rec.share_id) }}">
+                              {{ csrf_field }}
+                              <button class="button button-ghost button-small" type="submit">Revoke</button>
+                            </form>
+                          </li>
+                        {% endfor %}
+                        {% for link in links.get(asset.id, []) %}
+                          <li class="recipient-row">
+                            <span class="access-who">
+                              <svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>
+                              {% if link.label %}Link for {{ link.label }}{% else %}Link {{ link.id }}{% endif %}
+                            </span>
+                            <span class="access-when">
+                              {{ link.download_count }}{% if link.max_downloads %} of {{ link.max_downloads }}{% endif %} download{{ "" if (link.max_downloads or link.download_count) == 1 else "s" }}{% if link.expires_at %}, until {{ link.expires_at|when }}{% endif %}
+                            </span>
+                            <form method="post" action="{{ url_for('revoke_link_share', link_id=link.id) }}">
+                              {{ csrf_field }}
+                              <button class="button button-ghost button-small" type="submit">Revoke link</button>
+                            </form>
+                          </li>
+                        {% endfor %}
+                      </ul>
+                    {% endif %}
+
+                    <div class="tile-more">
+                      <details>
+                        <summary>Rename or add a note</summary>
+                        <form method="post" action="{{ url_for('update_image_meta', asset_id=asset.id) }}" class="more-form">
+                          {{ csrf_field }}
+                          <label>
+                            Name
+                            <input name="filename" type="text" value="{{ asset.original_filename }}" required>
+                          </label>
+                          <label>
+                            Note
+                            <input name="notes" type="text" value="{{ asset.notes }}" placeholder="Visible to the server, not encrypted">
+                          </label>
+                          <label class="check-row">
+                            <input name="favorite" type="checkbox" value="1" {% if asset.favorite %}checked{% endif %}>
+                            Favorite
+                          </label>
+                          <button class="button button-ghost" type="submit">Save</button>
+                        </form>
+                      </details>
+                      {% if asset.end_to_end %}
+                        <details>
+                          <summary>Re-key (cut off old keys)</summary>
+                          <form class="more-form e2e-rekey" data-e2e-asset="{{ asset.id }}">
+                            <p class="field-note">
+                              Revoking a share cannot take back a key someone already saved. Re-keying encrypts this
+                              image again in your browser under a new key: the shares you keep get the new key, and
+                              every other share and every link stops working.
+                            </p>
+                            {% if recipients.get(asset.id) %}
+                              <fieldset class="keep-list">
+                                <legend>Keep sharing with</legend>
+                                {% for rec in recipients[asset.id] %}
+                                  <label class="check-row">
+                                    <input type="checkbox" name="keep" value="{{ rec.username }}" checked>
+                                    {{ rec.username }}
+                                  </label>
+                                {% endfor %}
+                              </fieldset>
+                            {% endif %}
+                            <label>
+                              {% if asset.algorithm == "AES-GCM" %}Passphrase{% else %}Account password{% endif %}
+                              <input
+                                name="secret"
+                                type="password"
+                                {% if asset.algorithm == "AES-GCM" %}autocomplete="off"{% else %}autocomplete="current-password" data-account-secret{% endif %}
+                                required
+                              >
+                            </label>
+                            <button class="button button-danger" type="submit">Re-key in browser</button>
+                          </form>
+                        </details>
+                      {% endif %}
+                      {% if asset.algorithm == "AES-GCM" %}
+                        <details>
+                          <summary>Rotate passphrase</summary>
+                          {% if asset.end_to_end %}
+                            <form class="more-form e2e-rotate" data-e2e-asset="{{ asset.id }}">
+                              <label>
+                                Current passphrase
+                                <input name="old_passphrase" type="password" autocomplete="off" required>
+                              </label>
+                              <label>
+                                New passphrase
+                                <input name="new_passphrase" type="password" autocomplete="off" required>
+                              </label>
+                              <button class="button button-ghost" type="submit">Rotate in browser</button>
+                            </form>
+                          {% else %}
+                            <form method="post" action="{{ url_for('rotate_passphrase', asset_id=asset.id) }}" class="more-form">
+                              {{ csrf_field }}
+                              <label>
+                                Current passphrase
+                                <input name="old_passphrase" type="password" autocomplete="off" required>
+                              </label>
+                              <label>
+                                New passphrase
+                                <input name="new_passphrase" type="password" autocomplete="off" required>
+                              </label>
+                              <button class="button button-ghost" type="submit">Rotate passphrase</button>
+                            </form>
+                          {% endif %}
+                        </details>
+                      {% endif %}
+                    </div>
+                      </div>
+                    </details>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              {% if filtered %}
+                <h3>No images match this filter</h3>
+                <p>Try another search, or <a href="{{ url_for('dashboard') }}">clear the filter</a>.</p>
+              {% else %}
+                <h3>Your vault is empty</h3>
+                <p>Choose or drop an image in the panel to encrypt it. In this browser, it is sealed before it is uploaded.</p>
+              {% endif %}
+            </div>
+          {% endif %}
+        </section>
+
+        <section class="shared-inbox" aria-labelledby="shared-heading">
+          <div class="section-heading">
+            <h2 id="shared-heading">Shared with you</h2>
           </div>
-        {% else %}
-          <div class="empty-state">
-            <h3>Nothing shared yet</h3>
-            <p>When another user re-wraps a data key to your RSA public key, it appears here.</p>
-          </div>
-        {% endif %}
-      </section>
-    </section>
-  </section>
+          {% if shared_items %}
+            <div class="asset-list">
+              {% for item in shared_items %}
+                <article class="asset-card asset-card-shared{% if item.asset.end_to_end %} asset-card-e2e{% endif %}">
+                  <figure class="tile-seal">
+                    {{ seal(item.asset.stored_filename, item.asset.width, item.asset.height, item.asset.end_to_end) }}
+                  </figure>
+                  <div class="tile-body">
+                    <header class="tile-head">
+                      <h3>{{ item.asset.original_filename }}</h3>
+                    </header>
+                    <p class="tile-from">
+                      <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>From {{ item.owner_username }}
+                    </p>
+                    {{ facts(item.asset) }}
+                    <p class="tile-date">
+                      Shared {{ item.share.created_at|when }}
+                      {% if item.share.expires_at %}
+                        <span class="expiry-note">until {{ item.share.expires_at|when }}{% if item.share.is_expired() %} (expired){% endif %}</span>
+                      {% endif %}
+                    </p>
+                    {% if item.asset.end_to_end %}
+                      <form class="unlock e2e-open" data-e2e-asset="{{ item.asset.id }}">
+                        <label class="unlock-field">
+                          <span class="visually-hidden">Your account password</span>
+                          <input name="secret" type="password" autocomplete="current-password" placeholder="Your account password" data-account-secret required>
+                        </label>
+                        <button class="button button-primary" type="submit">Decrypt</button>
+                      </form>
+                    {% else %}
+                      <form class="unlock" method="post" action="{{ url_for('decrypt_image', asset_id=item.asset.id) }}" target="_blank">
+                        {{ csrf_field }}
+                        <label class="unlock-field">
+                          <span class="visually-hidden">Your account password</span>
+                          <input name="private_key_passphrase" type="password" autocomplete="current-password" placeholder="Your account password" required>
+                        </label>
+                        <button class="button button-primary" type="submit">Decrypt on server</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <h3>Nothing shared yet</h3>
+              <p>When someone shares an image with you, it appears here, encrypted to your key.</p>
+            </div>
+          {% endif %}
+        </section>
+      </div>
+    </div>
   </div>
 
-  <dialog class="share-modal" id="link-modal">
-    <form method="post" id="link-form">
+  <dialog class="modal" id="link-modal" aria-labelledby="link-modal-title">
+    <form method="post" id="link-form" class="modal-form">
       {{ csrf_field }}
-      <h2>Capability link for <span id="link-filename">image</span></h2>
-      <p class="field-note">Creates a secret URL. Anyone with the token can decrypt without an account. The token is shown once.</p>
+      <h2 id="link-modal-title">Link to <span id="link-filename">image</span></h2>
+      <p class="field-note">Anyone with the link can open the image without an account, until it expires or runs out of downloads. It is shown once.</p>
+      <div class="field-pair">
+        <label>
+          Expires in hours
+          <input name="expires_hours" type="number" min="1" step="1" placeholder="Never">
+        </label>
+        <label>
+          Download limit
+          <input name="max_downloads" type="number" min="1" step="1" placeholder="None">
+        </label>
+      </div>
       <label>
-        Expires in hours (optional)
-        <input name="expires_hours" type="number" min="1" step="1" placeholder="Never">
-      </label>
-      <label>
-        Max downloads (optional)
-        <input name="max_downloads" type="number" min="1" step="1" placeholder="Unlimited">
-      </label>
-      <label>
-        Label (optional)
-        <input name="label" type="text" placeholder="reviewer, printer, …">
+        Label
+        <input name="label" type="text" placeholder="Who it's for (optional)">
       </label>
       <label id="link-passphrase-field">
-        AES passphrase
+        Passphrase
         <input name="passphrase" type="password" autocomplete="off">
       </label>
       <label id="link-rsa-field" hidden>
-        Private key password
+        Account password
         <input name="private_key_passphrase" type="password" autocomplete="current-password">
       </label>
-      <div class="action-row">
-        <button class="button button-primary" type="submit">Create link</button>
+      <div class="modal-actions">
         <button class="button button-ghost" type="button" id="link-cancel">Cancel</button>
+        <button class="button button-primary" type="submit">Create link</button>
       </div>
     </form>
   </dialog>
 
-  <dialog class="share-modal" id="share-modal">
-    <form method="post" id="share-form">
+  <dialog class="modal" id="share-modal" aria-labelledby="share-modal-title">
+    <form method="post" id="share-form" class="modal-form">
       {{ csrf_field }}
-      <h2>Share <span id="share-filename">image</span></h2>
-      <p class="field-note">The same AES data key is unwrapped locally and re-wrapped with the recipient’s RSA public key. They decrypt with their own password.</p>
+      <h2 id="share-modal-title">Share <span id="share-filename">image</span></h2>
+      <p class="field-note">The server unwraps the image key and wraps it again for the recipient. They open it with their own password.</p>
       <label>
-        Recipient username
-        <input name="username" type="text" autocomplete="username" required>
+        Recipient's username
+        <input name="username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
       </label>
       <label>
-        Expires in hours (optional)
+        Expires in hours
         <input name="expires_hours" type="number" min="1" step="1" placeholder="Never">
       </label>
       <label id="share-passphrase-field">
-        AES passphrase
+        Passphrase
         <input name="passphrase" type="password" autocomplete="off">
       </label>
       <label id="share-rsa-field" hidden>
-        Private key password
+        Account password
         <input name="private_key_passphrase" type="password" autocomplete="current-password">
       </label>
-      <div class="action-row">
-        <button class="button button-primary" type="submit">Share</button>
+      <div class="modal-actions">
         <button class="button button-ghost" type="button" id="share-cancel">Cancel</button>
+        <button class="button button-primary" type="submit">Share</button>
       </div>
     </form>
   </dialog>
 
-  <dialog class="share-modal" id="e2e-share-modal">
-    <form id="e2e-share-form">
-      <h2>Share <span data-filename>image</span> end-to-end</h2>
-      <p class="field-note">Your browser unwraps the image key and re-wraps it to the recipient’s public key. The server never sees the key.</p>
+  <dialog class="modal" id="e2e-share-modal" aria-labelledby="e2e-share-title">
+    <form id="e2e-share-form" class="modal-form">
+      <h2 id="e2e-share-title">Share <span data-filename>image</span></h2>
+      <p class="field-note">Your browser wraps the image key for the recipient's public key. The server never sees the key.</p>
       <label>
-        Recipient username
-        <input name="username" type="text" autocomplete="off" required>
+        Recipient's username
+        <input name="username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
       </label>
       <label>
-        Expires in hours (optional)
+        Expires in hours
         <input name="expires_hours" type="number" min="1" step="1" placeholder="Never">
       </label>
       <label>
@@ -445,28 +501,30 @@
         <input name="secret" type="password" autocomplete="off" required>
       </label>
       <p class="dialog-result" data-result hidden></p>
-      <div class="action-row">
-        <button class="button button-primary" type="submit" data-submit>Share</button>
+      <div class="modal-actions">
         <button class="button button-ghost" type="button" data-close>Cancel</button>
+        <button class="button button-primary" type="submit" data-submit>Share</button>
       </div>
     </form>
   </dialog>
 
-  <dialog class="share-modal" id="e2e-link-modal">
-    <form id="e2e-link-form">
-      <h2>End-to-end link for <span data-filename>image</span></h2>
-      <p class="field-note">The key travels in the link after the <code>#</code>, which browsers never send to a server. Anyone with the whole link can decrypt; the server only counts downloads.</p>
+  <dialog class="modal" id="e2e-link-modal" aria-labelledby="e2e-link-title">
+    <form id="e2e-link-form" class="modal-form">
+      <h2 id="e2e-link-title">Link to <span data-filename>image</span></h2>
+      <p class="field-note">The key travels in the link after the <code>#</code>, a part browsers never send to a server. Anyone with the whole link can open the image; the server only counts downloads.</p>
+      <div class="field-pair">
+        <label>
+          Expires in hours
+          <input name="expires_hours" type="number" min="1" step="1" placeholder="Never">
+        </label>
+        <label>
+          Download limit
+          <input name="max_downloads" type="number" min="1" step="1" placeholder="None">
+        </label>
+      </div>
       <label>
-        Expires in hours (optional)
-        <input name="expires_hours" type="number" min="1" step="1" placeholder="Never">
-      </label>
-      <label>
-        Max downloads (optional)
-        <input name="max_downloads" type="number" min="1" step="1" placeholder="Unlimited">
-      </label>
-      <label>
-        Label (optional)
-        <input name="label" type="text" maxlength="80" placeholder="reviewer, printer, …">
+        Label
+        <input name="label" type="text" maxlength="80" placeholder="Who it's for (optional)">
       </label>
       <label>
         <span data-secret-label>AES passphrase</span>
@@ -474,14 +532,16 @@
       </label>
       <div class="link-output" data-link-output hidden>
         <label>
-          Copy this link now — it is shown once
+          Copy the link now. It is shown only once.
           <input type="text" readonly data-link-url>
         </label>
-        <button class="button button-secondary" type="button" data-copy>Copy link</button>
+        <button class="button button-secondary" type="button" data-copy>
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy link
+        </button>
       </div>
-      <div class="action-row">
-        <button class="button button-primary" type="submit" data-submit>Create link</button>
+      <div class="modal-actions">
         <button class="button button-ghost" type="button" data-close>Cancel</button>
+        <button class="button button-primary" type="submit" data-submit>Create link</button>
       </div>
     </form>
   </dialog>
@@ -489,12 +549,23 @@
   <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
     <div class="viewer-head">
       <h2 id="viewer-title">Decrypted image</h2>
-      <button class="button button-ghost" type="button" data-close>Close</button>
+      <button class="button button-ghost button-small" type="button" data-close>Close</button>
     </div>
-    <img id="viewer-image" alt="">
+    <div class="viewer-stage">
+      <img id="viewer-image" alt="">
+    </div>
     <div class="viewer-foot">
-      <p class="field-note">Decrypted in this browser. Neither the key nor the image was sent to the server.</p>
-      <a class="button button-primary" id="viewer-save" href="#" download>Save image</a>
+      <p class="viewer-note viewer-note-browser">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        Decrypted in this browser. Neither the key nor the picture was sent to the server.
+      </p>
+      <p class="viewer-note viewer-note-server">
+        <svg class="icon" aria-hidden="true"><use href="#i-server"/></svg>
+        Decrypted on the server: it saw the passphrase and the picture for this request and stored neither.
+      </p>
+      <a class="button button-primary" id="viewer-save" href="#" download>
+        <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Save image
+      </a>
     </div>
   </dialog>
 

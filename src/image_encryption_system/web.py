@@ -203,11 +203,29 @@ def create_app(test_config: dict | None = None) -> Flask:
             "csrf_token": _ensure_csrf_token(),
             "csrf_field": _csrf_field(),
             "algorithms": [
-                (AES_GCM_PASSPHRASE, "AES-GCM passphrase"),
-                (RSA_HYBRID, "RSA hybrid"),
+                (AES_GCM_PASSPHRASE, "Passphrase"),
+                (RSA_HYBRID, "Account key"),
             ],
             "min_password_length": int(app.config.get("MIN_PASSWORD_LENGTH", 10)),
         }
+
+    # Globals rather than context: _seal.html's macro is imported without the
+    # request context, and only globals reach imported templates.
+    app.jinja_env.globals.update(seal_frame=_seal_frame, seal_seed=_seal_seed)
+
+    @app.template_filter("when")
+    def when_filter(stamp: str | None) -> str:
+        """``2026-11-05T08:34:44+00:00`` as ``5 Nov 2026, 08:34 UTC``."""
+        if not stamp:
+            return ""
+        try:
+            moment = datetime.fromisoformat(str(stamp))
+        except ValueError:
+            return str(stamp)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        moment = moment.astimezone(timezone.utc)
+        return f"{moment.day} {moment:%b %Y, %H:%M} UTC"
 
     @app.before_request
     def csrf_protect() -> ResponseReturnValue | None:
@@ -799,7 +817,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         user = _require_user(store)
         events = store.list_audit_events(user.id)
         chain = store.verify_audit_chain(user.id)
-        return render_template("audit.html", events=events, chain=chain)
+        names = {asset.id: asset.original_filename for asset in store.list_assets(user.id)}
+        return render_template(
+            "audit.html", events=events, chain=chain, names=names, labels=AUDIT_LABELS
+        )
 
     @app.get("/audit.csv")
     @login_required(store)
@@ -1416,6 +1437,38 @@ def _callers_envelope(
     return asset, metadata
 
 
+# The seal: what the vault shows in place of a picture it cannot decrypt. A
+# 160x100 mat holds a "print" in the image's own proportions, filled with a
+# pattern derived from the image's id. The id is not secret (it names the
+# ciphertext file), so the seal reveals nothing about the picture, yet the
+# owner, every recipient, and every link visitor see the same seal.
+SEAL_CANVAS = (160.0, 100.0)
+SEAL_MARGIN = 10.0
+
+
+def _seal_seed(key: str) -> str:
+    """The seal's seed: a digest of the image's id, so pages never print blob names."""
+    return sha256(f"ies-seal/{key}".encode()).hexdigest()
+
+
+def _seal_frame(width: int, height: int) -> dict[str, float]:
+    """Where the print sits on the mat, in the picture's own proportions."""
+    canvas_w, canvas_h = SEAL_CANVAS
+    avail_w, avail_h = canvas_w - 2 * SEAL_MARGIN, canvas_h - 2 * SEAL_MARGIN
+    ratio = width / height if width and height else canvas_w / canvas_h
+    ratio = max(0.4, min(2.6, ratio))  # panoramas and slivers stay recognisable
+    if ratio >= avail_w / avail_h:
+        print_w, print_h = avail_w, avail_w / ratio
+    else:
+        print_w, print_h = avail_h * ratio, avail_h
+    return {
+        "x": round((canvas_w - print_w) / 2, 2),
+        "y": round((canvas_h - print_h) / 2, 2),
+        "w": round(print_w, 2),
+        "h": round(print_h, 2),
+    }
+
+
 def _throttle(app: Flask, name: str, key: str) -> bool:
     """Record one attempt against a named throttle; False once it is full."""
     throttle = app.extensions.get("throttles", {}).get(name)
@@ -1784,6 +1837,27 @@ def _login_success(app: Flask, store: VaultStore, user: User, password: str) -> 
     except (CryptoError, OSError) as exc:
         app.logger.warning("Could not upgrade the private key for user %s: %s", user.id, exc)
     _audit(store, user.id, "login")
+
+
+# What each audit action means, for the audit page (the CSV keeps the codes).
+AUDIT_LABELS = {
+    "login": "Signed in",
+    "upload": "Encrypted an image",
+    "decrypt": "Decrypted an image",
+    "delete": "Deleted an image",
+    "meta": "Renamed or noted",
+    "share": "Shared an image",
+    "revoke": "Revoked a share",
+    "link": "Created a link",
+    "revoke_link": "Revoked a link",
+    "rotate": "Changed an image passphrase",
+    "rekey": "Re-keyed an image",
+    "fetch": "Downloaded a ciphertext",
+    "key_fetch": "Fetched a key wrap",
+    "key_upgrade": "Upgraded the account key",
+    "password_change": "Changed the password",
+    "backup": "Downloaded a backup",
+}
 
 
 def _audit(store: VaultStore, user_id: int, action: str, asset_id: int | None = None) -> None:

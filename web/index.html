@@ -3,116 +3,387 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Image Encryption System</title>
-    <meta name="description" content="Browser AES-256-GCM image vault. Ciphertext only — keys never leave this tab.">
-    <link rel="stylesheet" href="./styles.css">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
+    <title>Image Encryption System: seal a photo in your browser</title>
+    <meta name="description" content="Encrypt a photo with AES-256-GCM and key commitment, hide the file inside another picture, and break the chaos ciphers papers still publish. It all runs in your browser.">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/site.css">
+    <script type="module" src="js/site.js"></script>
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="./">Image Encryption System</a>
-      <nav class="nav" id="nav-authed" hidden>
-        <button class="linkish" data-view="vault">Vault</button>
-        <button class="linkish" data-view="audit">Audit</button>
-      </nav>
-      <div class="top-actions">
-        <span class="who" id="who"></span>
-        <button class="btn ghost" id="btn-signout" hidden>Sign out</button>
-        <a class="btn ghost" href="https://github.com/Sebby1770/image-encryption-system">GitHub</a>
+    <a class="skip" href="#try">Skip to the demo</a>
+
+    <header class="masthead">
+      <div class="wrap masthead-row">
+        <a class="brand" href="./">
+          <img src="assets/mark.svg" alt="" width="26" height="26">
+          <span>Image Encryption System</span>
+        </a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#try">Try it</a>
+          <a href="#inside">Inside the file</a>
+          <a href="#break">Break a cipher</a>
+          <a href="#commitment">Key commitment</a>
+          <a href="#lab">Cipher Lab</a>
+          <a href="#vault">The vault</a>
+          <a class="nav-source" href="https://github.com/Sebby1770/image-encryption-system">Source</a>
+        </nav>
       </div>
     </header>
 
-    <main class="shell">
-      <section id="view-auth" class="auth-grid">
-        <div class="panel">
-          <p class="eyebrow">Local browser vault · 2.3</p>
-          <h1>Encrypt photos before they sit on disk.</h1>
-          <p class="lede">
-            AES-256-GCM in this tab via the Web Crypto API. The passphrase never
-            leaves the browser. This is the public demo of the Flask vault —
-            same idea, no server.
-          </p>
-          <form id="form-auth" class="stack">
-            <label>Username <input name="username" autocomplete="username" required></label>
-            <label>Passphrase <input name="passphrase" type="password" autocomplete="current-password" minlength="8" required></label>
-            <div class="row">
-              <button class="btn primary" type="submit">Open vault</button>
-              <button class="btn" type="button" id="btn-register">Create account</button>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <h1 id="hero-title">Seal a photo in your browser.</h1>
+            <p class="lede">
+              A working image vault, opened up. Encrypt a picture with AES-256-GCM and a key
+              commitment, hide the encrypted file inside another picture, then watch the chaos
+              ciphers that papers still publish fall to a single chosen image. Everything on
+              this page runs on your device.
+            </p>
+            <p class="hero-actions">
+              <a class="button button-primary" href="#try">Encrypt a photo</a>
+              <a class="button" href="https://github.com/Sebby1770/image-encryption-system">Read the source</a>
+            </p>
+          </div>
+          <figure class="hero-seal">
+            <div class="seal-mat" id="hero-seal" role="img" aria-label="A guilloche seal drawn from 32 bytes"></div>
+            <figcaption>
+              <span id="hero-seal-caption">Drawn from 32 bytes. Encrypt a photo and it redraws from your file's key commitment.</span>
+              <code class="bytes" id="hero-seal-bytes"></code>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="microprint" aria-hidden="true"></div>
+      </section>
+
+      <section class="section" id="try" aria-labelledby="try-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="try-title">Encrypt, hide and open a photo</h2>
+            <p>
+              Four steps, all in this tab. The page's security policy only lets it fetch files from
+              its own address, which serves static files, so your photo and passphrase have nowhere
+              to go. Files made here open with the vault's command-line tool, and its exports open here.
+            </p>
+          </header>
+
+          <div class="workbench">
+            <ol class="steps">
+              <li class="step" id="step-photo">
+                <h3>Choose a photo</h3>
+                <label class="drop" id="photo-drop">
+                  <input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+                  <span class="drop-title">Drop a picture here or choose one</span>
+                  <span class="drop-hint">PNG, JPEG, WebP, GIF or BMP. Location and camera details are removed before anything is encrypted.</span>
+                </label>
+                <button class="button button-quiet" type="button" id="photo-sample">Use the sample picture</button>
+                <p class="step-result" id="photo-result" hidden></p>
+              </li>
+
+              <li class="step" id="step-lock">
+                <h3>Lock it with a passphrase</h3>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Passphrase</span>
+                    <input type="text" id="lock-passphrase" autocomplete="off" spellcheck="false" minlength="8" placeholder="At least 8 characters">
+                  </label>
+                  <button class="button button-quiet" type="button" id="lock-suggest">Suggest one</button>
+                </div>
+                <button class="button button-primary" type="button" id="lock-run" disabled>Encrypt</button>
+                <dl class="facts" id="lock-facts" hidden></dl>
+                <a class="button button-quiet" id="lock-download" hidden download>Download the .ies file</a>
+              </li>
+
+              <li class="step" id="step-hide">
+                <h3>Hide the file in a picture</h3>
+                <fieldset class="covers" id="cover-choices">
+                  <legend>Cover picture</legend>
+                </fieldset>
+                <label class="file-link">
+                  <input type="file" id="cover-input" accept="image/png,image/jpeg,image/webp">
+                  <span>Or use a picture of your own</span>
+                </label>
+                <button class="button button-primary" type="button" id="hide-run" disabled>Hide the file</button>
+                <dl class="facts" id="hide-facts" hidden></dl>
+                <a class="button button-quiet" id="hide-download" hidden download>Download the PNG</a>
+              </li>
+
+              <li class="step" id="step-open">
+                <h3>Open it again</h3>
+                <p class="step-note">Opens the file made above, or drop a <code>.ies</code> file or a cloaked PNG, from here or from the vault.</p>
+                <label class="file-link">
+                  <input type="file" id="open-input" accept=".ies,image/png,application/octet-stream">
+                  <span id="open-source">Choose a file</span>
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Passphrase</span>
+                    <input type="text" id="open-passphrase" autocomplete="off" spellcheck="false">
+                  </label>
+                  <button class="button button-primary" type="button" id="open-run" disabled>Open</button>
+                </div>
+                <p class="step-result" id="open-result" hidden></p>
+              </li>
+            </ol>
+
+            <div class="stage" aria-live="polite">
+              <figure class="frame" id="frame-photo">
+                <div class="frame-mat"><span class="frame-empty">No photo yet</span></div>
+                <figcaption><strong>Original</strong><span class="frame-note"></span></figcaption>
+              </figure>
+              <figure class="frame" id="frame-cipher">
+                <div class="frame-mat"><span class="frame-empty">Encrypt to see the ciphertext</span></div>
+                <figcaption><strong>Ciphertext, drawn as pixels</strong><span class="frame-note"></span></figcaption>
+              </figure>
+              <figure class="frame" id="frame-cloak">
+                <div class="frame-mat"><span class="frame-empty">Hide the file to see the cover</span></div>
+                <figcaption><strong>Cover, carrying the file</strong><span class="frame-note"></span></figcaption>
+              </figure>
+              <figure class="frame" id="frame-open">
+                <div class="frame-mat"><span class="frame-empty">Open a file to see it here</span></div>
+                <figcaption><strong>Opened</strong><span class="frame-note"></span></figcaption>
+              </figure>
             </div>
-            <p class="hint" id="auth-msg"></p>
-          </form>
+          </div>
+          <p class="status" id="demo-status" role="status" hidden></p>
         </div>
-        <aside class="panel muted-panel">
-          <h2>What this site does</h2>
-          <ul>
-            <li>Derives a wrapping key with PBKDF2 (150k, SHA-256)</li>
-            <li>Encrypts pixels with AES-GCM and a fresh 256-bit data key</li>
-            <li>Stores only ciphertext in <code>localStorage</code></li>
-            <li>Exports a portable <code>.ies.json</code> blob</li>
-            <li>Capability links unwrap with a random token in the URL hash</li>
-          </ul>
-          <p class="hint">The Python app on GitHub also does RSA-OAEP sharing, CSRF, JWT, and lockout.</p>
-        </aside>
       </section>
 
-      <section id="view-vault" hidden>
-        <div class="hero-row">
-          <div>
-            <h1>Encrypted image vault</h1>
-            <p>Upload a photo, wrap the data key with your passphrase, keep only ciphertext.</p>
-          </div>
-          <div class="metrics">
-            <div class="metric"><strong id="m-count">0</strong><span>images</span></div>
-            <div class="metric"><strong id="m-fav">0</strong><span>favorites</span></div>
-          </div>
-        </div>
-        <div class="workspace">
-          <form id="form-encrypt" class="panel stack">
-            <h2>Encrypt image</h2>
-            <label>Image file <input name="image" type="file" accept="image/*" required></label>
-            <label>Notes <input name="notes" placeholder="Optional (stored unencrypted)"></label>
-            <label class="check"><input name="favorite" type="checkbox"> Favorite</label>
-            <button class="btn primary" type="submit">Encrypt and store</button>
-            <p class="hint" id="enc-msg"></p>
-          </form>
-          <div>
-            <div class="filter-row">
-              <input id="filter-q" type="search" placeholder="Filter by name or notes">
-              <label class="check"><input id="filter-fav" type="checkbox"> Favorites</label>
+      <section class="section section-tint" id="inside" aria-labelledby="inside-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="inside-title">Inside the file you just made</h2>
+            <p>
+              A <code>.ies</code> file is four bytes of magic, a length, the metadata as JSON, then
+              the ciphertext and its 16-byte authentication tag. Nothing in the metadata is secret,
+              and nothing in it can be changed unnoticed: every field is either checked or
+              authenticated before a byte is decrypted.
+            </p>
+          </header>
+          <p class="empty-note" id="anatomy-empty">Encrypt a photo in step two and its bytes appear here.</p>
+          <div class="anatomy" id="anatomy" hidden>
+            <div class="filebar" id="filebar" role="img" aria-label="The parts of the file, by size"></div>
+            <div class="anatomy-grid">
+              <div class="hexdump-wrap">
+                <h3>The first and last bytes</h3>
+                <pre class="hexdump" id="hexdump"></pre>
+              </div>
+              <div>
+                <h3>What the metadata says</h3>
+                <dl class="fields" id="fields"></dl>
+              </div>
             </div>
-            <div id="asset-list" class="asset-list"></div>
+            <div class="tamper">
+              <h3>Change one thing and try to open it</h3>
+              <p class="step-note">Each button edits a copy of your file, then opens it with the right key.</p>
+              <div class="tamper-actions">
+                <button class="button" type="button" id="tamper-bit">Flip one bit of the ciphertext</button>
+                <button class="button" type="button" id="tamper-name">Rename the image in the metadata</button>
+                <button class="button" type="button" id="tamper-none">Open it unchanged</button>
+              </div>
+              <p class="tamper-result" id="tamper-result" role="status" hidden></p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="view-audit" hidden>
-        <h1>Audit log</h1>
-        <p>This tab only. Nothing is sent to GitHub Pages.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>When</th><th>Action</th><th>File</th></tr></thead>
-            <tbody id="audit-body"></tbody>
-          </table>
+      <section class="section" id="trace" aria-labelledby="trace-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="trace-title">What the cloak does not hide</h2>
+            <p>
+              The cloak keeps a file out of sight, not out of reach of software. Each pixel moves by
+              a few levels at most, which nobody can see, but amplified the change covers the whole
+              picture: the file's bits are whitened and spread over it by a public permutation.
+              A steganalyst who measures the statistics of the lowest detail bits can tell a cloaked
+              picture from an ordinary one, most easily on smooth covers. The encryption inside is
+              what protects the file.
+            </p>
+          </header>
+          <p class="empty-note" id="trace-empty">Hide your file in step three to see its trace.</p>
+          <div class="trace-strip" id="trace-strip" hidden>
+            <figure class="frame" id="trace-cover">
+              <div class="frame-mat"></div>
+              <figcaption><strong>The cloaked picture</strong><span class="frame-note"></span></figcaption>
+            </figure>
+            <figure class="frame" id="trace-cloak">
+              <div class="frame-mat"></div>
+              <figcaption><strong>The change, amplified 120 times</strong><span class="frame-note"></span></figcaption>
+            </figure>
+            <figure class="frame" id="trace-diff">
+              <div class="frame-mat"></div>
+              <figcaption><strong>Blocks whose lowest detail bits changed</strong><span class="frame-note"></span></figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 
-      <section id="view-link" hidden>
-        <div class="panel">
-          <h1 id="link-title">Shared image</h1>
-          <p id="link-meta" class="lede"></p>
-          <button class="btn primary" id="btn-link-decrypt">Decrypt and download</button>
-          <p class="hint" id="link-msg"></p>
+      <section class="section section-tint" id="break" aria-labelledby="break-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="break-title">Break a chaos cipher with one picture</h2>
+            <p>
+              Image-encryption papers still propose ciphers built from chaotic maps and pixel
+              scrambles, and they pass the statistics those papers report. Pick one, encrypt your
+              photo with it, then make the attacker's move: have one chosen picture encrypted under
+              the same key, and use what comes back.
+            </p>
+          </header>
+
+          <div class="attack">
+            <fieldset class="attack-ciphers">
+              <legend>Cipher</legend>
+              <label class="choice">
+                <input type="radio" name="weak-cipher" value="logistic" checked>
+                <span><strong>Logistic-map XOR</strong> A chaotic map makes a keystream that is XORed with the pixels.</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="weak-cipher" value="arnold">
+                <span><strong>Arnold cat map</strong> The pixels are scrambled by repeating a chaotic shear of the image.</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="weak-cipher" value="gcm">
+                <span><strong>AES-256-GCM</strong> What the vault uses: a fresh random nonce for every encryption.</span>
+              </label>
+            </fieldset>
+            <div class="attack-actions">
+              <button class="button button-primary" type="button" id="attack-run">Encrypt my photo, then attack it</button>
+              <p class="step-note" id="attack-note">Uses your photo from step one, or the sample picture.</p>
+            </div>
+          </div>
+
+          <div class="attack-strip" aria-live="polite">
+            <figure class="frame" id="attack-plain">
+              <div class="frame-mat"><span class="frame-empty">Your photo</span></div>
+              <figcaption><strong>Your photo</strong></figcaption>
+            </figure>
+            <figure class="frame" id="attack-cipher">
+              <div class="frame-mat"><span class="frame-empty">Encrypted</span></div>
+              <figcaption><strong>What the attacker sees</strong></figcaption>
+            </figure>
+            <figure class="frame" id="attack-chosen">
+              <div class="frame-mat"><span class="frame-empty">Chosen picture</span></div>
+              <figcaption><strong>The chosen picture, encrypted</strong><span class="frame-note"></span></figcaption>
+            </figure>
+            <figure class="frame" id="attack-recovered">
+              <div class="frame-mat"><span class="frame-empty">Recovered</span></div>
+              <figcaption><strong>What the attacker recovers</strong></figcaption>
+            </figure>
+          </div>
+          <p class="verdict-line" id="attack-verdict" hidden></p>
+        </div>
+      </section>
+
+      <section class="section" id="commitment" aria-labelledby="commitment-title">
+        <div class="wrap commitment">
+          <div class="commitment-copy">
+            <h2 id="commitment-title">One file, two keys, two pictures</h2>
+            <p>
+              Plain AES-GCM does not commit to its key. Whoever controls the keys can craft a single
+              ciphertext that decrypts, and passes authentication, as two different pictures under
+              two different keys. Share it with two people and each sees something else, with no
+              warning. The Cipher Lab builds that forgery for real, by solving one block of GCM's
+              authentication polynomial.
+            </p>
+            <p>Version 4 of the vault's file format derives the image key and a commitment from the data key:</p>
+            <pre class="formula"><code>image_key  = HKDF-SHA256(data_key, "IES-V4", "image-key")
+commitment = HKDF-SHA256(data_key, "IES-V4",
+               "key-commitment" ‖ nonce ‖ SHA-256(context))</code></pre>
+            <p>
+              The commitment is stored in the file and checked in constant time before AES-GCM runs,
+              so any other key is refused before it can decrypt a byte.
+              <span id="commitment-live" hidden>Your file from step two commits to <code class="bytes" id="commitment-bytes"></code>.</span>
+            </p>
+          </div>
+          <div class="forgery" aria-describedby="forgery-note">
+            <figure class="frame">
+              <div class="frame-mat"><img id="forged-1" alt="The forged ciphertext decrypted with the first key" width="256" height="256"></div>
+              <figcaption><strong>Opened with key A</strong><span class="frame-note">Authentication passes</span></figcaption>
+            </figure>
+            <figure class="frame">
+              <div class="frame-mat"><img id="forged-2" alt="The same ciphertext decrypted with the second key" width="256" height="256"></div>
+              <figcaption><strong>Same ciphertext, key B</strong><span class="frame-note">Authentication passes</span></figcaption>
+            </figure>
+            <p class="forgery-note" id="forgery-note">Under key A the top half is a landscape, under key B the bottom half is a gradient; each half is noise under the other key. One block is solved so the two keys produce the same authentication tag.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-tint" id="lab" aria-labelledby="lab-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="lab-title">Eleven ciphers, scored and attacked</h2>
+            <p>
+              The Cipher Lab encrypts the same picture with each cipher, reports the statistics
+              image-encryption papers publish, then attacks it. Verdicts come from the attacks:
+              good statistics are necessary, not sufficient.
+            </p>
+          </header>
+          <div class="table-wrap">
+            <table class="scorecard" id="lab-table">
+              <caption>The published report: a 256-pixel landscape, a fixed key, and fixed nonces so it is the same on every build</caption>
+              <thead>
+                <tr><th scope="col">Cipher</th><th scope="col">Verdict</th><th scope="col">Why</th><th scope="col">Statistics passed</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p><a class="button" href="lab/">Open the full report</a></p>
+        </div>
+      </section>
+
+      <section class="section" id="vault" aria-labelledby="vault-title">
+        <div class="wrap vault">
+          <div class="vault-copy">
+            <h2 id="vault-title">The vault behind the demo</h2>
+            <p>
+              A Flask app with accounts, sharing to a person's key, expiring links, re-keying and a
+              tamper-evident audit log. In end-to-end mode the browser encrypts before upload, and
+              the server only ever stores ciphertext it cannot open.
+            </p>
+            <dl class="features">
+              <div><dt>One file format</dt><dd>The same <code>.ies</code> envelope on the server, in the browser and in the command-line tool.</dd></div>
+              <div><dt>Sharing without the server</dt><dd>Each share is the image key wrapped to the recipient's RSA key, made in the owner's browser.</dd></div>
+              <div><dt>Re-keying</dt><dd>Revoking a share cannot take back a saved key, so an image can be encrypted again under a new one.</dd></div>
+              <div><dt>Cloaked exports</dt><dd>Any image downloads hidden in an ordinary picture, as in step three.</dd></div>
+            </dl>
+          </div>
+          <div class="vault-run">
+            <h3>Run it yourself</h3>
+<pre class="terminal"><code>git clone https://github.com/Sebby1770/image-encryption-system
+cd image-encryption-system
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -e .
+python run.py
+
+ies decrypt photo.ies --passphrase "…" --out photo.jpg
+ies uncloak cover.png --out photo.ies</code></pre>
+            <p class="step-note">
+              Read the <a href="https://github.com/Sebby1770/image-encryption-system/blob/main/docs/SECURITY_MODEL.md">security model</a>
+              and the <a href="https://github.com/Sebby1770/image-encryption-system/blob/main/docs/CIPHER_LAB.md">Cipher Lab notes</a>.
+            </p>
+          </div>
+          <figure class="vault-shot">
+            <picture>
+              <source srcset="assets/vault/vault-dark.webp" media="(prefers-color-scheme: dark)">
+              <img src="assets/vault/vault-light.webp" width="1920" height="1230" loading="lazy" alt="The vault's image list: each image is shown as a guilloche seal drawn from its id, with its name, how it is locked, and one decrypt button">
+            </picture>
+            <figcaption>The vault never shows a picture it cannot decrypt. Each image appears as a seal drawn from its id, the same for its owner and everyone it is shared with.</figcaption>
+          </figure>
         </div>
       </section>
     </main>
 
-    <dialog id="preview-modal" class="modal">
-      <form method="dialog">
-        <img id="preview-img" alt="Decrypted preview">
-        <p id="preview-name"></p>
-        <button class="btn">Close</button>
-      </form>
-    </dialog>
-
-    <script src="./app.js"></script>
+    <footer class="footer">
+      <div class="microprint" aria-hidden="true"></div>
+      <div class="wrap footer-row">
+        <p>Image Encryption System is open source under the MIT licence.</p>
+        <p><a href="https://github.com/Sebby1770/image-encryption-system">github.com/Sebby1770/image-encryption-system</a></p>
+      </div>
+    </footer>
   </body>
 </html>

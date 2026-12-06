@@ -152,7 +152,7 @@ def test_end_to_end_flow_never_exposes_plaintext_or_secrets(
     assert "encrypted in your browser" in alice.inner_text(".flash-stack")
     card = alice.locator(".vault-list > .asset-list .asset-card").first
     assert "End-to-end" in card.inner_text()
-    assert "80x48" in card.inner_text()
+    assert "80 × 48" in card.inner_text()
 
     store = live_app.extensions["vault_store"]
     asset = store.list_assets(store.get_user_by_username("alice").id)[0]
@@ -173,6 +173,7 @@ def test_end_to_end_flow_never_exposes_plaintext_or_secrets(
     alice.click("#viewer [data-close]")
 
     # Share with Bob end-to-end and compare fingerprints like people would.
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("button.e2e-share-open").click()
     alice.fill("#e2e-share-form input[name=username]", "bob")
     alice.fill("#e2e-share-form input[name=secret]", IMAGE_PASS)
@@ -196,6 +197,7 @@ def test_end_to_end_flow_never_exposes_plaintext_or_secrets(
 
     # A link for someone without an account; its key lives in the fragment.
     card = alice.locator(".vault-list > .asset-list .asset-card").first
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("button.e2e-link-open").click()
     alice.fill("#e2e-link-form input[name=max_downloads]", "1")
     alice.fill("#e2e-link-form input[name=secret]", IMAGE_PASS)
@@ -221,6 +223,7 @@ def test_end_to_end_flow_never_exposes_plaintext_or_secrets(
 
     # Rotate the passphrase in the browser; only the new one opens the image.
     card = alice.locator(".vault-list > .asset-list .asset-card").first
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("summary", has_text="Rotate passphrase").click()
     card.locator("form.e2e-rotate input[name=old_passphrase]").fill(IMAGE_PASS)
     card.locator("form.e2e-rotate input[name=new_passphrase]").fill(NEW_PASS)
@@ -278,6 +281,7 @@ def test_without_the_module_browser_mode_cannot_be_chosen(live_server, browser) 
 
 
 def _share_in_dialog(page, card, username: str, secret: str) -> None:
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("button.e2e-share-open").click()
     page.fill("#e2e-share-form input[name=username]", username)
     page.fill("#e2e-share-form input[name=secret]", secret)
@@ -335,6 +339,7 @@ def test_batch_upload_then_rekey_cuts_off_a_dropped_recipient(
 
     # Re-key, keeping Carol and dropping Bob.
     card = alice.locator(".vault-list > .asset-list .asset-card", has_text="batch-0.jpg")
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("summary", has_text="Re-key").click()
     card.locator("form.e2e-rekey input[name=keep][value=bob]").uncheck()
     card.locator("form.e2e-rekey input[name=secret]").fill(IMAGE_PASS)
@@ -430,6 +435,7 @@ def test_a_truncated_link_key_does_not_spend_a_capped_download(
     alice.fill("#passphrase-field input", IMAGE_PASS)
     _click_expecting_reload(alice, "#upload-form button[type=submit]")
     card = alice.locator(".vault-list > .asset-list .asset-card").first
+    card.locator("details.tile-manage").evaluate("d => d.open = true")
     card.locator("button.e2e-link-open").click()
     alice.fill("#e2e-link-form input[name=max_downloads]", "1")
     alice.fill("#e2e-link-form input[name=secret]", IMAGE_PASS)

@@ -2,41 +2,54 @@
 
 {% block title %}Audit log - Image Encryption System{% endblock %}
 
+{% block body_class %}page-audit{% endblock %}
+
 {% block content %}
-  <section class="dashboard-header">
+  <header class="page-head page-head-split">
     <div>
       <h1>Audit log</h1>
-      <p>Your vault activity only: sign-in, upload, decrypt, share, revoke, rotate, password change, delete, and backup.</p>
-      <p class="flash {% if chain.ok %}flash-success{% else %}flash-error{% endif %}" id="audit-chain-status">
-        {% if chain.ok %}
-          Audit chain verified: {{ chain.events }} event(s), HMAC-sealed and unbroken.
-        {% else %}
-          Audit chain broken at event #{{ chain.first_bad_id }}: the log was edited, reordered, or had events removed.
-        {% endif %}
-      </p>
-      <p><a class="button button-ghost" href="{{ url_for('audit_csv') }}">Export CSV</a></p>
+      <p class="lede">Everything that happened in your vault: sign-ins, uploads, decrypts, shares, revocations and backups.</p>
     </div>
-  </section>
+    <a class="button button-ghost" href="{{ url_for('audit_csv') }}">
+      <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export CSV
+    </a>
+  </header>
 
-  <section class="vault-list audit-panel">
+  {% if chain.ok %}
+    <p class="chain-status chain-ok" id="audit-chain-status">
+      <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span>Audit chain verified: {{ chain.events }} event(s), HMAC-sealed and unbroken. An edited, reordered or deleted entry would show here.</span>
+    </p>
+  {% else %}
+    <p class="chain-status chain-broken" id="audit-chain-status">
+      <svg class="icon" aria-hidden="true"><use href="#i-shield-off"/></svg>
+      <span>Audit chain broken at event #{{ chain.first_bad_id }}: the log was edited, reordered, or had events removed.</span>
+    </p>
+  {% endif %}
+
+  <section class="panel audit-panel" aria-label="Events">
     {% if events %}
       <div class="table-wrap">
         <table class="audit-table">
           <thead>
             <tr>
-              <th>When</th>
-              <th>Action</th>
-              <th>Asset</th>
-              <th>IP</th>
+              <th scope="col">When</th>
+              <th scope="col">Action</th>
+              <th scope="col">Image</th>
+              <th scope="col">From address</th>
             </tr>
           </thead>
           <tbody>
             {% for event in events %}
               <tr>
-                <td>{{ event.created_at }}</td>
-                <td><span class="pill">{{ event.action }}</span></td>
-                <td>{% if event.asset_id %}#{{ event.asset_id }}{% else %}—{% endif %}</td>
-                <td>{{ event.ip or "—" }}</td>
+                <td><time datetime="{{ event.created_at }}">{{ event.created_at|when }}</time></td>
+                <td class="audit-action" data-action="{{ event.action }}"><span class="pill">{{ labels.get(event.action, event.action.replace("_", " ")|capitalize) }}</span></td>
+                <td>
+                  {%- if event.asset_id and names.get(event.asset_id) %}{{ names[event.asset_id] }}
+                  {%- elif event.asset_id %}<span class="muted">Deleted image #{{ event.asset_id }}</span>
+                  {%- else %}<span class="muted">No image</span>{% endif -%}
+                </td>
+                <td class="audit-ip">{{ event.ip or "Unknown" }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -45,7 +58,7 @@
     {% else %}
       <div class="empty-state">
         <h3>No events yet</h3>
-        <p>Encrypt, decrypt, share, or download a backup to populate this log.</p>
+        <p>Encrypting, decrypting, sharing or downloading a backup adds an entry here.</p>
       </div>
     {% endif %}
   </section>

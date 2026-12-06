@@ -1,14 +1,21 @@
 {% extends "layout.html" %}
 
-{% block title %}Account password - Image Encryption System{% endblock %}
+{% block title %}Account - Image Encryption System{% endblock %}
+
+{% block body_class %}page-account{% endblock %}
 
 {% block content %}
-  <section class="auth-grid" aria-label="Change password">
-    <div class="auth-panel">
-      <h1>Change password</h1>
-      <p>
-        Your new password becomes the login secret and the wrap for your RSA
-        private key. Existing ciphertext is not rewritten.
+  <header class="page-head">
+    <h1>Account</h1>
+    <p class="lede">Signed in as {{ current_user.username }}.</p>
+  </header>
+
+  <div class="account-grid">
+    <section class="panel" aria-labelledby="password-heading">
+      <h2 id="password-heading">Change password</h2>
+      <p class="field-note">
+        Your password signs you in and unlocks your private key. Changing it re-seals the key, signs out
+        your other sessions and API tokens, and leaves your images and shares untouched.
       </p>
       <form class="form-stack" method="post" action="{{ url_for('change_password') }}">
         {{ csrf_field }}
@@ -18,53 +25,59 @@
         </label>
         <label>
           New password
-          <input name="new_password" type="password" autocomplete="new-password" minlength="10" required>
+          <input name="new_password" type="password" autocomplete="new-password" minlength="{{ min_password_length }}" required>
         </label>
         <label>
           Confirm new password
-          <input name="confirm_password" type="password" autocomplete="new-password" minlength="10" required>
+          <input name="confirm_password" type="password" autocomplete="new-password" minlength="{{ min_password_length }}" required>
         </label>
-        <button class="button button-primary" type="submit">Update password</button>
+        <button class="button button-primary" type="submit">Change password</button>
       </form>
-    </div>
-    <div class="security-panel" aria-label="Password change notes">
-      <h2>What this does</h2>
-      <ul>
-        <li>Verifies your current password</li>
-        <li>Stores a new password hash and increments the session version</li>
-        <li>Reseals your RSA private key with Scrypt and AES-256-GCM</li>
-        <li>Signs out other browser sessions and API tokens</li>
-        <li>Leaves image ciphertext and shares unchanged</li>
-      </ul>
-      <h2>Your key</h2>
-      <p class="field-note">
-        Public key fingerprint. When someone shares an image with you end-to-end, their browser shows them this value;
-        compare it with them over another channel to be sure the share reached your key.
-      </p>
-      <p class="fingerprint" id="key-fingerprint">{{ fingerprint }}</p>
-      {% if legacy_key %}
-        <p class="flash flash-error">
-          Your private key still uses the older PBKDF2 protection. Sign out and back in once to reseal it with Scrypt.
+    </section>
+
+    <div class="account-side">
+      <section class="panel key-panel" aria-labelledby="key-heading">
+        <h2 id="key-heading">
+          <svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>Your key
+        </h2>
+        <p class="field-note">
+          When someone shares an image with you, their browser shows them this fingerprint. Compare it
+          with them by phone or in person to be sure the share reached your key and nobody else's.
         </p>
-      {% else %}
-        <p class="field-note">Private key sealed with Scrypt and AES-256-GCM under your account password.</p>
-      {% endif %}
-      <p><a class="button button-ghost" href="{{ url_for('download_public_key') }}">Download RSA public key</a></p>
-      <form
-        class="form-stack"
-        method="post"
-        action="{{ url_for('delete_account') }}"
-        data-confirm="Permanently delete this account, keys, and encrypted images?"
-      >
-        {{ csrf_field }}
-        <h2>Delete account</h2>
-        <p class="field-note">This removes your user row, RSA keys, shares, and vault blobs. It cannot be undone.</p>
-        <label>
-          Confirm password
-          <input name="password" type="password" autocomplete="current-password" required>
-        </label>
-        <button class="button button-danger" type="submit">Delete account</button>
-      </form>
+        <p class="fingerprint" id="key-fingerprint">{{ fingerprint }}</p>
+        {% if legacy_key %}
+          <p class="callout callout-warn">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+            Your private key still uses the older PBKDF2 protection. Sign out and back in once to reseal it with Scrypt.
+          </p>
+        {% else %}
+          <p class="callout callout-ok">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+            Private key sealed with Scrypt and AES-256-GCM under your password.
+          </p>
+        {% endif %}
+        <a class="button button-ghost" href="{{ url_for('download_public_key') }}">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download public key
+        </a>
+      </section>
+
+      <section class="panel danger-zone" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">Delete account</h2>
+        <p class="field-note">Removes your account, your keys, your shares, and every encrypted image. This cannot be undone.</p>
+        <form
+          class="form-stack"
+          method="post"
+          action="{{ url_for('delete_account') }}"
+          data-confirm="Permanently delete this account, its keys, and every encrypted image?"
+        >
+          {{ csrf_field }}
+          <label>
+            Confirm with your password
+            <input name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <button class="button button-danger" type="submit">Delete account</button>
+        </form>
+      </section>
     </div>
-  </section>
+  </div>
 {% endblock %}
