@@ -1,0 +1,142 @@
+{
+  "size": 256,
+  "source": "landscape",
+  "results": [
+    {
+      "name": "arnold",
+      "title": "Arnold cat map",
+      "family": "permutation",
+      "verdict": "Broken",
+      "verdict_slug": "broken",
+      "headline": "Broken with 1 chosen image: the cipher is a fixed pixel permutation.",
+      "statistics": {
+        "passed": 0,
+        "judged": 6
+      }
+    },
+    {
+      "name": "logistic-xor",
+      "title": "Logistic-map XOR",
+      "family": "chaos",
+      "verdict": "Broken",
+      "verdict_slug": "broken",
+      "headline": "Broken with 1 chosen image: the cipher is XOR with a fixed keystream.",
+      "statistics": {
+        "passed": 5,
+        "judged": 6
+      }
+    },
+    {
+      "name": "hyperchaos",
+      "title": "Hyperchaotic permutation + diffusion",
+      "family": "chaos",
+      "verdict": "Leaks",
+      "verdict_slug": "leaks",
+      "headline": "Decrypted without complaint after one flipped bit; 0.01% of pixels changed.",
+      "statistics": {
+        "passed": 5,
+        "judged": 6
+      }
+    },
+    {
+      "name": "wavelet",
+      "title": "Integer-wavelet scrambling",
+      "family": "transform + chaos",
+      "verdict": "Broken",
+      "verdict_slug": "broken",
+      "headline": "Broken with 3 chosen images: the cipher is a per-channel permutation plus XOR in the integer-wavelet domain.",
+      "statistics": {
+        "passed": 5,
+        "judged": 6
+      }
+    },
+    {
+      "name": "wht",
+      "title": "Walsh-Hadamard mask",
+      "family": "transform",
+      "verdict": "Broken",
+      "verdict_slug": "broken",
+      "headline": "Broken with 1 chosen image: a single bright pixel reveals its Walsh-Hadamard sign mask.",
+      "statistics": {
+        "passed": 0,
+        "judged": 6
+      }
+    },
+    {
+      "name": "drpe",
+      "title": "Double random phase encoding",
+      "family": "transform (Fourier)",
+      "verdict": "Broken",
+      "verdict_slug": "broken",
+      "headline": "Broken with 1 chosen image: a single bright pixel reveals its Fourier-plane phase mask (the input mask cancels in |.|).",
+      "statistics": {
+        "passed": 1,
+        "judged": 6
+      }
+    },
+    {
+      "name": "neural",
+      "title": "Keyed neural network (integer flow)",
+      "family": "neural",
+      "verdict": "Leaks",
+      "verdict_slug": "leaks",
+      "headline": "Acts as a fixed codebook (4x4 patches: the image's 145 distinct pieces encrypt to 145 distinct pieces, the same wherever they appear), so the picture's outline shows through.",
+      "statistics": {
+        "passed": 5,
+        "judged": 6
+      }
+    },
+    {
+      "name": "aes-ecb",
+      "title": "AES-256-ECB",
+      "family": "block cipher",
+      "verdict": "Leaks",
+      "verdict_slug": "leaks",
+      "headline": "Acts as a fixed codebook (16-byte blocks: the image's 133 distinct pieces encrypt to 133 distinct pieces, the same wherever they appear), so the picture's outline shows through.",
+      "statistics": {
+        "passed": 5,
+        "judged": 6
+      }
+    },
+    {
+      "name": "aes-ctr-fixed-iv",
+      "title": "AES-256-CTR, reused IV",
+      "family": "stream cipher",
+      "verdict": "Broken",
+      "verdict_slug": "broken",
+      "headline": "Broken with 1 chosen image: the cipher is XOR with a fixed keystream.",
+      "statistics": {
+        "passed": 5,
+        "judged": 6
+      }
+    },
+    {
+      "name": "aes-gcm",
+      "title": "AES-256-GCM (vault v3)",
+      "family": "vault",
+      "verdict": "Strong, not key-committing",
+      "verdict_slug": "strong",
+      "headline": "One ciphertext, two valid keys: both authenticate, and each shows a different picture. AES-GCM alone does not commit to its key.",
+      "statistics": {
+        "passed": 6,
+        "judged": 6
+      }
+    },
+    {
+      "name": "aes-gcm-v4",
+      "title": "AES-256-GCM + key commitment (vault v4)",
+      "family": "vault",
+      "verdict": "Strong + committing",
+      "verdict_slug": "committing",
+      "headline": "Defeated by the key commitment: the forgery still satisfies AES-GCM under both keys, but only the key the commitment names opens it.",
+      "statistics": {
+        "passed": 6,
+        "judged": 6
+      }
+    }
+  ],
+  "forged": {
+    "salamander-1": "assets/lab/salamander-1.jpg",
+    "salamander-2": "assets/lab/salamander-2.jpg"
+  }
+}
