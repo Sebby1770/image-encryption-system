@@ -555,9 +555,13 @@
       <img id="viewer-image" alt="">
     </div>
     <div class="viewer-foot">
-      <p>
+      <p class="viewer-note viewer-note-browser">
         <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
         Decrypted in this browser. Neither the key nor the picture was sent to the server.
+      </p>
+      <p class="viewer-note viewer-note-server">
+        <svg class="icon" aria-hidden="true"><use href="#i-server"/></svg>
+        Decrypted on the server: it saw the passphrase and the picture for this request and stored neither.
       </p>
       <a class="button button-primary" id="viewer-save" href="#" download>
         <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Save image

@@ -419,7 +419,7 @@ function setUpViewer() {
 // Shown only as the allow-listed type the bytes really are, the same rule the
 // server applies before serving plaintext: an envelope cannot smuggle HTML or
 // SVG into this origin by claiming to be a PNG.
-function showImage(plaintext, context) {
+function showImage(plaintext, context, mode = "browser") {
   const format = sniffFormat(plaintext);
   const mime = BROWSER_FORMATS[format];
   if (!mime || format !== context.format) {
@@ -434,7 +434,47 @@ function showImage(plaintext, context) {
   const save = viewer.querySelector("#viewer-save");
   save.href = viewerURL;
   save.download = context.filename || `image.${format.toLowerCase()}`;
+  viewer.dataset.mode = mode;
   viewer.showModal();
+}
+
+// Server-side images: the decrypt form posts as before, but the answer opens in
+// the same viewer instead of a new tab (without JavaScript, the form's
+// target="_blank" still works). Anything but an allow-listed image (a refusal,
+// a throttle, an expired session) reloads the page so its message shows.
+function setUpServerDecrypt() {
+  if (!viewer) return;
+  for (const form of document.querySelectorAll("form.unlock:not(.e2e-open)")) {
+    form.removeAttribute("target");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          body: new FormData(form),
+          credentials: "same-origin",
+          redirect: "manual",
+          headers: { Accept: "image/*" },
+        });
+        const bytes = response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+        const format = bytes ? sniffFormat(bytes) : null;
+        if (!format || !BROWSER_FORMATS[format]) {
+          window.location.reload();
+          return;
+        }
+        const card = form.closest(".asset-card");
+        const filename = card?.querySelector("h3")?.textContent.trim() || "Decrypted image";
+        form.reset();
+        showImage(bytes, { filename, format }, "server");
+      } catch {
+        window.location.reload();
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -702,6 +742,7 @@ if (root && globalThis.crypto && globalThis.crypto.subtle) {
   };
   installScryptWorker();
   setUpViewer();
+  setUpServerDecrypt();
   setUpUpload(config);
   setUpOpen(config);
   setUpShare(config);

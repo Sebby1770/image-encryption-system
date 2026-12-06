@@ -34,13 +34,13 @@ def _new_user_page(browser, base_url: str, username: str, problems: list[str]):
     return page
 
 
-def _open_preview(page, form):
-    """Submit a target=_blank decrypt form and return the new tab."""
-    with page.context.expect_page() as popup:
-        form.locator("button[type=submit]").click()
-    preview = popup.value
-    preview.wait_for_load_state()
-    return preview
+def _decrypt_in_viewer(page, form) -> None:
+    """Submit a server-side decrypt form; the image opens in the page's viewer."""
+    form.locator("button[type=submit]").click()
+    page.wait_for_selector("#viewer[open][data-mode='server']")
+    page.wait_for_function("() => document.querySelector('#viewer-image').naturalWidth > 0")
+    assert "Decrypted on the server" in page.inner_text("#viewer .viewer-foot")
+    page.click("#viewer [data-close]")
 
 
 def test_share_then_revoke_locks_the_recipient_out(live_server, browser, tmp_path) -> None:
@@ -65,10 +65,7 @@ def test_share_then_revoke_locks_the_recipient_out(live_server, browser, tmp_pat
     # ...views it...
     view_form = card.locator("form[action$='/decrypt']")
     view_form.locator("input[name=passphrase]").fill(IMAGE_PASS)
-    preview = _open_preview(alice, view_form)
-    body = preview.evaluate("() => document.contentType")
-    assert body == "image/png"
-    preview.close()
+    _decrypt_in_viewer(alice, view_form)
 
     # ...and shares it with Bob through the share dialog.
     card.locator("details.tile-manage").evaluate("d => d.open = true")
@@ -84,9 +81,7 @@ def test_share_then_revoke_locks_the_recipient_out(live_server, browser, tmp_pat
     assert "From alice" in inbox_card.inner_text()
     bob_form = inbox_card.locator("form")
     bob_form.locator("input[name=private_key_passphrase]").fill(PASSWORD)
-    shared_view = _open_preview(bob, bob_form)
-    assert shared_view.evaluate("() => document.contentType") == "image/png"
-    shared_view.close()
+    _decrypt_in_viewer(bob, bob_form)
 
     # Alice revokes. Bob still has the old page open and tries again.
     alice.locator("details.tile-manage").first.evaluate("d => d.open = true")
@@ -94,10 +89,9 @@ def test_share_then_revoke_locks_the_recipient_out(live_server, browser, tmp_pat
     assert "Share revoked" in alice.inner_text(".flash-stack")
 
     bob_form.locator("input[name=private_key_passphrase]").fill(PASSWORD)
-    denied = _open_preview(bob, bob_form)
-    assert denied.evaluate("() => document.contentType") == "text/html"
-    assert "do not have access" in denied.inner_text(".flash-stack")
-    denied.close()
+    with bob.expect_navigation():
+        bob_form.locator("button[type=submit]").click()
+    assert "do not have access" in bob.inner_text(".flash-stack")
 
     bob.reload()
     assert bob.locator(".shared-inbox .asset-card").count() == 0

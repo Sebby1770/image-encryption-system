@@ -1292,6 +1292,11 @@ input[type="radio"] {
   background: var(--viewer-backdrop);
 }
 
+.viewer[data-mode="server"] .viewer-note-browser,
+.viewer:not([data-mode="server"]) .viewer-note-server {
+  display: none;
+}
+
 .viewer-head,
 .viewer-foot {
   align-items: center;
