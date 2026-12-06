@@ -24,6 +24,22 @@
   full-size file; now under 300 MiB, tested); the cloak page no longer reads a
   whole ciphertext to print its size; clearer local-entropy and 5%-test wording.
 - `scripts/seed_demo.py` fills a scratch vault through the real routes.
+- **Inside the file.** The site draws the visitor's own `.ies` file: its parts,
+  its first and last bytes, and every metadata field with what it does; buttons
+  flip a ciphertext bit (refused by the SHA-256 check) or rename the image in
+  the metadata (refused by the key commitment).
+- **What the cloak does not hide.** The cloaked picture, the change amplified
+  120 times, and the blocks whose lowest detail bits flipped, with a plain
+  statement that steganalysis can tell (`ies-cloak.js` gains `detailLowBits`).
+- **Server-side decrypts open in the vault's viewer**, which says whether the
+  image was decrypted in the browser or on the server (which saw it for that
+  request and stored neither); only allow-listed image types are shown, and
+  without JavaScript the form still opens a new tab.
+- **The Cipher Lab and Cloak pages have their panels back**: `lab.css` used
+  token names the redesign had renamed, so those variables were empty. A test
+  now fails on any undefined token. The Cloak page shows the image's seal.
+- **A readable audit log**: actions in words, image names instead of numbers;
+  the CSV keeps the codes.
 
 ### Key-committing envelopes, cloaked exports, and the Cipher Lab
 - **Envelope version 4: AES-GCM that commits to its key.** AES-GCM alone lets

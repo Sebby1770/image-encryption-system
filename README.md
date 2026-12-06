@@ -30,7 +30,9 @@ and breaks the weak ones with real attacks.
   [`scripts/build_site.py`](scripts/build_site.py)). The four-step demo
   encrypts with the same `ies-crypto.js` the vault ships, cloaks with
   `ies-cloak.js` (bit-for-bit with `cloak.py`, checked under Node), and reads
-  each PNG back before offering it. "Break a cipher" recovers 100% of a photo
+  each PNG back before offering it. "Inside the file" maps the visitor's own
+  `.ies` byte by byte and shows a flipped bit and a renamed image being
+  refused; "What the cloak does not hide" shows its trace. "Break a cipher" recovers 100% of a photo
   from logistic-map XOR and the Arnold cat map with one chosen picture, and
   shows AES-GCM holding. The site publishes from `main` only.
 - **Seals instead of thumbnails.** The vault never shows a picture it cannot

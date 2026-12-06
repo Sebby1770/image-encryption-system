@@ -362,6 +362,13 @@ allow-list, never from the stored row. Responses carry:
 So even content that reached a row by some other route cannot run script on
 this origin. Backups are also validated on restore (see below).
 
+The dashboard fetches a server-side decrypt and shows it in its viewer only if
+the bytes sniff as an allow-listed image type (`vault-e2e.js`,
+`setUpServerDecrypt`); any other answer reloads the page so the server's
+message shows. The viewer states that a server-side decrypt was seen by the
+server for that request. Without JavaScript the form opens the image in a new
+tab, served as above.
+
 ## Authentication and sessions
 
 - Passwords use Werkzeug's salted hash. Unknown usernames still run a dummy
