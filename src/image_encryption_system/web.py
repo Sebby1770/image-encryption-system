@@ -817,7 +817,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         user = _require_user(store)
         events = store.list_audit_events(user.id)
         chain = store.verify_audit_chain(user.id)
-        return render_template("audit.html", events=events, chain=chain)
+        names = {asset.id: asset.original_filename for asset in store.list_assets(user.id)}
+        return render_template(
+            "audit.html", events=events, chain=chain, names=names, labels=AUDIT_LABELS
+        )
 
     @app.get("/audit.csv")
     @login_required(store)
@@ -1834,6 +1837,27 @@ def _login_success(app: Flask, store: VaultStore, user: User, password: str) -> 
     except (CryptoError, OSError) as exc:
         app.logger.warning("Could not upgrade the private key for user %s: %s", user.id, exc)
     _audit(store, user.id, "login")
+
+
+# What each audit action means, for the audit page (the CSV keeps the codes).
+AUDIT_LABELS = {
+    "login": "Signed in",
+    "upload": "Encrypted an image",
+    "decrypt": "Decrypted an image",
+    "delete": "Deleted an image",
+    "meta": "Renamed or noted",
+    "share": "Shared an image",
+    "revoke": "Revoked a share",
+    "link": "Created a link",
+    "revoke_link": "Revoked a link",
+    "rotate": "Changed an image passphrase",
+    "rekey": "Re-keyed an image",
+    "fetch": "Downloaded a ciphertext",
+    "key_fetch": "Fetched a key wrap",
+    "key_upgrade": "Upgraded the account key",
+    "password_change": "Changed the password",
+    "backup": "Downloaded a backup",
+}
 
 
 def _audit(store: VaultStore, user_id: int, action: str, asset_id: int | None = None) -> None:

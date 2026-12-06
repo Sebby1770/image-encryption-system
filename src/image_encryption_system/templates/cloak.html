@@ -6,15 +6,20 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/lab.css') }}">
 {% endblock %}
 
+{% from "_seal.html" import seal %}
 {% block content %}
-  <section class="lab-hero" aria-labelledby="cloak-title">
-    <p class="lab-eyebrow">Cloaked export</p>
+  <section class="lab-hero lab-hero-seal" aria-labelledby="cloak-title">
+    <figure class="cloak-seal">
+      {{ seal(asset.stored_filename, asset.width, asset.height, asset.end_to_end, "Seal of " ~ asset.original_filename) }}
+    </figure>
+    <div>
     <h1 id="cloak-title">Hide <span class="lab-name">{{ asset.original_filename }}</span> in an ordinary picture</h1>
     <p class="lab-lede">
       The cloak writes this image's encrypted vault file ({{ "{:,}".format(payload_bytes) }} bytes)
       into the finest detail of a landscape or a photo of your own. The download looks
       like that picture. The image inside is still protected by AES-256-GCM.
     </p>
+    </div>
   </section>
 
   <div class="lab-grid">

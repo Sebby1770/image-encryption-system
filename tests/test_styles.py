@@ -68,3 +68,29 @@ def test_seals_never_print_the_stored_file_name(tmp_path) -> None:
     page = client.get("/dashboard").get_data(as_text=True)
     assert 'data-seal="' in page
     assert asset.stored_filename.removesuffix(".enc") not in page
+
+
+def test_every_token_a_stylesheet_uses_is_defined() -> None:
+    # A renamed token leaves var(--old) silently empty: no background, no border.
+    import re
+
+    defined = set(re.findall(r"(--[a-z0-9-]+)\s*:", CSS.read_text()))
+    for sheet in sorted(CSS_DIR.glob("*.css")):
+        used = set(re.findall(r"var\((--[a-z0-9-]+)", sheet.read_text()))
+        missing = sorted(used - defined)
+        assert not missing, f"{sheet.name} uses undefined tokens: {', '.join(missing)}"
+
+
+def test_the_audit_log_reads_as_sentences(tmp_path) -> None:
+    from helpers import encrypt_png, make_app, register
+
+    app = make_app(tmp_path)
+    client = app.test_client()
+    register(client, "alice")
+    encrypt_png(client, filename="harbour.png")
+    page = client.get("/audit").get_data(as_text=True)
+    assert "Encrypted an image" in page
+    assert "harbour.png" in page
+    assert ">None<" not in page
+    csv = client.get("/audit.csv").get_data(as_text=True)
+    assert ",upload," in csv  # the export keeps the machine-readable codes

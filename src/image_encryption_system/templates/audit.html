@@ -43,8 +43,12 @@
             {% for event in events %}
               <tr>
                 <td><time datetime="{{ event.created_at }}">{{ event.created_at|when }}</time></td>
-                <td class="audit-action" data-action="{{ event.action }}"><span class="pill">{{ event.action }}</span></td>
-                <td>{% if event.asset_id %}#{{ event.asset_id }}{% else %}<span class="muted">None</span>{% endif %}</td>
+                <td class="audit-action" data-action="{{ event.action }}"><span class="pill">{{ labels.get(event.action, event.action.replace("_", " ")|capitalize) }}</span></td>
+                <td>
+                  {%- if event.asset_id and names.get(event.asset_id) %}{{ names[event.asset_id] }}
+                  {%- elif event.asset_id %}<span class="muted">Deleted image #{{ event.asset_id }}</span>
+                  {%- else %}<span class="muted">No image</span>{% endif -%}
+                </td>
                 <td class="audit-ip">{{ event.ip or "Unknown" }}</td>
               </tr>
             {% endfor %}
