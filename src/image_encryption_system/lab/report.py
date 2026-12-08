@@ -26,6 +26,24 @@ def _stylesheets() -> str:
     return "\n".join((css / name).read_text(encoding="utf-8") for name in ("styles.css", "lab.css"))
 
 
-def render_standalone_html(report: LabReport) -> str:
+def render_standalone_html(
+    report: LabReport,
+    *,
+    back: tuple[str, str] | None = None,
+    note: str | None = None,
+    timing: bool = True,
+) -> str:
+    """The report as one HTML file.
+
+    ``back`` is an ``(href, label)`` link shown above the title, and ``note``
+    replaces the generation time. ``timing=False`` leaves out the speed rows,
+    which measure the machine that ran the lab: the public site's report is
+    built with a fixed key and nonces and must be the same on every build.
+    """
+    data = report.to_dict()
+    if not timing:
+        for row in data["results"]:
+            row["metrics"] = [metric for metric in row["metrics"] if metric["key"] != "speed"]
     template = _ENVIRONMENT.get_template("lab_report_standalone.html")
-    return template.render(report=report.to_dict(), css=Markup(_stylesheets()))
+    css = Markup(_stylesheets())
+    return template.render(report=data, css=css, back=back, note=note)

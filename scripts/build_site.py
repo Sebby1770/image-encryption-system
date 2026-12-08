@@ -90,7 +90,14 @@ def _lab(out: Path) -> dict[str, object]:
         lab_aes._new_nonce = original
     lab = out / "lab"
     lab.mkdir(parents=True, exist_ok=True)
-    (lab / "index.html").write_text(render_standalone_html(report), encoding="utf-8")
+    page = render_standalone_html(
+        report,
+        back=("../", "Back to the demo"),
+        note="Built with a fixed key and fixed nonces, and without speeds (they measure "
+        "the machine that built it), so it is the same on every build.",
+        timing=False,
+    )
+    (lab / "index.html").write_text(page, encoding="utf-8")
     data = report.to_dict()
     forged = {}
     for row in data["results"]:
@@ -171,9 +178,13 @@ def _icons(out: Path) -> None:
     folder = out / "assets" / "icons"
     folder.mkdir(parents=True, exist_ok=True)
     # Two inks on paper need few colours: a 64-colour palette keeps them small.
-    for size in (192, 512):
-        _icon(size, padding=0.04).quantize(colors=64).save(folder / f"icon-{size}.png", optimize=True)
-    _icon(512, padding=0.2).quantize(colors=64).save(folder / "icon-maskable-512.png", optimize=True)
+    icons = {
+        "icon-192.png": (192, 0.04),
+        "icon-512.png": (512, 0.04),
+        "icon-maskable-512.png": (512, 0.2),
+    }
+    for name, (size, padding) in icons.items():
+        _icon(size, padding=padding).quantize(colors=64).save(folder / name, optimize=True)
 
 
 def _service_worker(out: Path) -> dict[str, object]:

@@ -117,6 +117,9 @@ def test_the_published_lab_report_is_the_same_on_every_build(tmp_path) -> None:
     first = build_site._lab(tmp_path / "a")
     second = build_site._lab(tmp_path / "b")
     assert first == second
+    page = (tmp_path / "a" / "lab" / "index.html").read_text()
+    assert page == (tmp_path / "b" / "lab" / "index.html").read_text()
+    assert "Generated" not in page and 'href="../"' in page
     for name in ("salamander-1.jpg", "salamander-2.jpg"):
         a = (tmp_path / "a" / "assets" / "lab" / name).read_bytes()
         assert a == (tmp_path / "b" / "assets" / "lab" / name).read_bytes()

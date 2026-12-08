@@ -11,9 +11,11 @@
   <body>
     <main class="shell">
       <section class="lab-hero">
+        {% if back %}<p class="lab-back"><a href="{{ back[0] }}">{{ back[1] }}</a></p>{% endif %}
         <h1>Eleven image ciphers, scored and attacked</h1>
         <p class="lab-lede">
-          Image: {{ report.source }}, {{ report.size }}&times;{{ report.size }} pixels. Generated {{ report.created }}.
+          Image: {{ report.source }}, {{ report.size }}&times;{{ report.size }} pixels.
+          {% if note %}{{ note }}{% else %}Generated {{ report.created }}.{% endif %}
         </p>
       </section>
       {% include "_lab_scorecard.html" %}
