@@ -34,7 +34,8 @@ and breaks the weak ones with real attacks.
   `.ies` byte by byte and shows a flipped bit and a renamed image being
   refused; "What the cloak does not hide" shows its trace. "Break a cipher" recovers 100% of a photo
   from logistic-map XOR and the Arnold cat map with one chosen picture, and
-  shows AES-GCM holding. The site publishes from `main` only.
+  shows AES-GCM holding. After one visit it works offline (a service worker),
+  and it installs as an app. The site publishes from `main` only.
 - **Seals instead of thumbnails.** The vault never shows a picture it cannot
   decrypt: each image appears as a guilloche rosette drawn from its id
   (`static/js/guilloche.js`), the same for its owner, every recipient and

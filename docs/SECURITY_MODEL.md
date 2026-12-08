@@ -496,6 +496,11 @@ offers a cloaked PNG it decodes the PNG again and checks the file reads back,
 because a browser that colour-managed or premultiplied the pixels would
 otherwise hand over a picture that cannot be opened.
 
+A service worker (`web/sw.js`) caches the site's own files so the demo works
+offline after one visit. It handles only same-origin GET requests, never sees
+anything the visitor drops on the page (that stays in page memory), and is
+replaced on every deploy because the build stamps it with a hash of the site.
+
 The "Break a cipher" section's logistic-map XOR and Arnold cat map
 (`web/js/weak-ciphers.js`) are teaching code and are labelled as such.
 
