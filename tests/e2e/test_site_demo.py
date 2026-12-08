@@ -161,3 +161,29 @@ def test_the_attack_breaks_the_weak_ciphers_and_not_gcm(browser, site_url) -> No
     assert "100.0%" in outcomes["arnold"]
     assert outcomes["gcm"].startswith("Held")
     assert errors == []
+
+
+def test_after_one_visit_the_demo_works_offline(browser, site_url) -> None:
+    errors: list[str] = []
+    context = browser.new_context(service_workers="allow", reduced_motion="reduce")
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(site_url)
+    page.wait_for_selector("#offline-note:not([hidden])")
+    page.reload()
+    page.wait_for_function("() => navigator.serviceWorker.controller !== null")
+
+    context.set_offline(True)
+    page.reload()
+    page.click("#photo-sample")
+    page.wait_for_selector("#step-photo[data-done]")
+    page.fill("#lock-passphrase", PASSPHRASE)
+    page.click("#lock-run")
+    page.wait_for_selector("#step-lock[data-done]", timeout=60_000)
+    page.click("#hide-run")
+    page.wait_for_selector("#step-hide[data-done]", timeout=60_000)
+    page.click("#open-run")
+    page.wait_for_selector("#step-open[data-done]", timeout=60_000)
+    assert "matches the original byte for byte" in page.inner_text("#open-result")
+    context.close()
+    assert errors == []

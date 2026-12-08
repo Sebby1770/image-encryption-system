@@ -365,6 +365,21 @@ p {
   font-size: var(--step-1);
 }
 
+.offline-note {
+  display: inline-block;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--green-wash);
+  color: var(--green-deep);
+  font: 600 var(--step--1) / 1.35 var(--font-label);
+}
+
+.offline-note[hidden] {
+  display: none;
+}
+
 /* ------------------------------------------------------------ buttons and fields */
 
 .button {

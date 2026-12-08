@@ -120,3 +120,28 @@ def test_the_published_lab_report_is_the_same_on_every_build(tmp_path) -> None:
     for name in ("salamander-1.jpg", "salamander-2.jpg"):
         a = (tmp_path / "a" / "assets" / "lab" / name).read_bytes()
         assert a == (tmp_path / "b" / "assets" / "lab" / name).read_bytes()
+
+
+def test_the_service_worker_is_stamped_and_its_files_exist(site) -> None:
+    worker = (site / "sw.js").read_text()
+    version = re.search(r'const VERSION = "([0-9a-f]{16})";', worker)
+    assert version, "the build must stamp a content hash into sw.js"
+    precache = json.loads(re.search(r"const PRECACHE = (\[.*?\]);", worker).group(1))
+    assert "index.html" in precache and "assets/covers/dusk.png" in precache
+    assert any(name.startswith("js/vault/") for name in precache)
+    for name in precache:
+        assert name == "./" or (site / name).is_file(), name
+
+
+def test_the_manifest_and_icons_make_the_site_installable(site) -> None:
+    manifest = json.loads((site / "manifest.webmanifest").read_text())
+    assert manifest["start_url"] == "./" and manifest["display"] == "standalone"
+    sizes = set()
+    for icon in manifest["icons"]:
+        with Image.open(site / icon["src"]) as image:
+            assert f"{image.width}x{image.height}" == icon["sizes"]
+            sizes.add(icon["sizes"])
+    assert {"192x192", "512x512"} <= sizes
+    assert any(icon.get("purpose") == "maskable" for icon in manifest["icons"])
+    html = (site / "index.html").read_text()
+    assert 'rel="manifest"' in html and "manifest-src 'self'" in html
