@@ -793,9 +793,22 @@ function fillMicroprint() {
   for (const strip of document.querySelectorAll(".microprint")) strip.textContent = text;
 }
 
+// After one visit the page works offline (sw.js); say so once it is ready.
+async function offlineReady() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    $("#offline-note").hidden = false;
+  } catch {
+    // A browser that refuses service workers still runs the demo online.
+  }
+}
+
 async function start() {
   fillMicroprint();
   useScryptWorker();
+  offlineReady();
   const heroBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("Image Encryption System")));
   await heroSeal(heroBytes, { engrave: true });
 

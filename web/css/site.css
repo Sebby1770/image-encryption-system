@@ -10,14 +10,14 @@
   --sheet: #f8faf6;
   --ink: #17211d;
   --ink-soft: #4b5952;
-  --ink-faint: #6f7c75;
+  --ink-faint: #5c6761;
   --rule: #c9d2c7;
   --green: #2e7d62;
   --green-deep: #1d5a46;
   --green-wash: #dcebe2;
   --violet: #4b4e8f;
   --violet-wash: #e3e3f0;
-  --brass: #8c6a2b;
+  --brass: #816228;
   --brass-wash: #f0e7d3;
   --red: #a3322b;
   --red-wash: #f5e2df;
@@ -363,6 +363,21 @@ p {
 .section-head p {
   color: var(--ink-soft);
   font-size: var(--step-1);
+}
+
+.offline-note {
+  display: inline-block;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--green-wash);
+  color: var(--green-deep);
+  font: 600 var(--step--1) / 1.35 var(--font-label);
+}
+
+.offline-note[hidden] {
+  display: none;
 }
 
 /* ------------------------------------------------------------ buttons and fields */

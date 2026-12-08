@@ -3,12 +3,16 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
     <title>Image Encryption System: seal a photo in your browser</title>
     <meta name="description" content="Encrypt a photo with AES-256-GCM and key commitment, hide the file inside another picture, and break the chaos ciphers papers still publish. It all runs in your browser.">
     <meta name="color-scheme" content="light dark">
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+    <meta name="theme-color" content="#eef1ea" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f1613" media="(prefers-color-scheme: dark)">
     <link rel="stylesheet" href="css/site.css">
     <script type="module" src="js/site.js"></script>
   </head>
@@ -68,6 +72,9 @@
               Four steps, all in this tab. The page's security policy only lets it fetch files from
               its own address, which serves static files, so your photo and passphrase have nowhere
               to go. Files made here open with the vault's command-line tool, and its exports open here.
+            </p>
+            <p class="offline-note" id="offline-note" hidden>
+              Saved in this browser for offline use: turn your network off and the demo keeps working.
             </p>
           </header>
 

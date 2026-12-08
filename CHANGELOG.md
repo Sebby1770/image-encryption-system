@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Offline, installable, and readable
+- **The demo site works offline.** A service worker caches the page and the
+  demo's files on the first visit; with the network off, the whole demo still
+  runs. The build stamps it with a hash of every file, so each deploy replaces
+  the cache. A manifest and generated icons make the site installable.
+- **Every text colour meets WCAG AA (4.5:1)** in light and dark themes, in the
+  site and the vault; `tests/test_contrast.py` checks each text colour on the
+  backgrounds it is drawn on. The faint caption grey and the site's brass were
+  darkened slightly, and two lab styles stopped using a button fill as text.
+- **The published lab report is the same on every build**: no timestamp, no
+  machine-dependent speeds, a link back to the demo, and sentence-case headers.
+
 ### A public demo site, the cloak in the browser, and a calmer vault
 - **The public site is a working demo.** Encrypt a photo to a real version 4
   `.ies` file in the page, hide it in a PNG, and open either again; files made

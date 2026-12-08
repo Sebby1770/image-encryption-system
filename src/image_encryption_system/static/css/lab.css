@@ -41,7 +41,7 @@
 
 .lab-name {
   overflow-wrap: anywhere;
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 .lab-lede {
@@ -193,9 +193,18 @@
 .lab-scorecard thead th,
 .lab-detail thead th {
   color: var(--ink-soft);
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.lab-back {
+  margin: 0 0 12px;
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.lab-back a {
+  color: var(--link);
 }
 
 .lab-scorecard tbody th a {
@@ -245,7 +254,7 @@
 .lab-mark-pass {
   border-color: var(--accent-line);
   background: var(--accent-wash);
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 .lab-verdict-committing {
