@@ -41,7 +41,7 @@
 
 .lab-name {
   overflow-wrap: anywhere;
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 .lab-lede {
@@ -245,7 +245,7 @@
 .lab-mark-pass {
   border-color: var(--accent-line);
   background: var(--accent-wash);
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 .lab-verdict-committing {
